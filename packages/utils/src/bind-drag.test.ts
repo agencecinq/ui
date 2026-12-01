@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { commands } from "vitest/browser";
 import type { DragCommandOptions } from "../vitest.browser";
-import { trackDrag, type DragEndValues, type DragTracker, type DragValues } from "./drag.js";
+import { bindDrag, type Drag, type DragEndValues, type DragOptions, type DragValues } from "./bind-drag.js";
 
 declare module "vitest/browser" {
   interface BrowserCommands {
@@ -9,7 +9,7 @@ declare module "vitest/browser" {
   }
 }
 
-const trackers: DragTracker[] = [];
+let controller = new AbortController();
 
 function mount(): { $host: HTMLElement; $knob: HTMLElement } {
   document.body.innerHTML = `
@@ -28,19 +28,17 @@ function mount(): { $host: HTMLElement; $knob: HTMLElement } {
   };
 }
 
-function track(...args: Parameters<typeof trackDrag>): DragTracker {
-  const tracker = trackDrag(...args);
-
-  trackers.push(tracker);
-  return tracker;
+function track($element: EventTarget, options: DragOptions = {}): Drag {
+  return bindDrag($element, { signal: controller.signal, ...options });
 }
 
 afterEach(() => {
-  trackers.splice(0).forEach((tracker) => tracker.destroy());
+  controller.abort();
+  controller = new AbortController();
   document.body.innerHTML = "";
 });
 
-describe("trackDrag", () => {
+describe("bindDrag", () => {
   it("reports the distance from the press while moving and at the release", async () => {
     const { $knob } = mount();
     const moves: DragValues[] = [];
@@ -199,14 +197,14 @@ describe("trackDrag", () => {
     expect(ends[0].canceled).toBe(true);
   });
 
-  it("cancel() stops the gesture without calling end, and destroy() stops listening", async () => {
+  it("cancel() stops the gesture without calling end", async () => {
     const { $host, $knob } = mount();
     const end = vi.fn();
-    let tracker: DragTracker | null = null;
+    let drag: Drag | null = null;
 
-    tracker = track($knob, {
+    drag = track($knob, {
       host: $host,
-      move: () => tracker?.cancel(),
+      move: () => drag?.cancel(),
       end,
     });
 
@@ -214,11 +212,33 @@ describe("trackDrag", () => {
 
     expect(end).not.toHaveBeenCalled();
     expect($host.hasAttribute("dragging")).toBe(false);
+  });
 
+  it("aborting the signal stops a running gesture and the listening", async () => {
+    const { $host, $knob } = mount();
+    const own = new AbortController();
+    const move = vi.fn(() => own.abort());
+    const end = vi.fn();
+
+    bindDrag($knob, { signal: own.signal, host: $host, move, end });
+
+    await commands.drag("#knob", { dy: 40 });
+
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(end).not.toHaveBeenCalled();
+    expect($host.hasAttribute("dragging")).toBe(false);
+
+    await commands.drag("#knob", { dy: 40 });
+
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
+  it("binds nothing with a signal already aborted", async () => {
+    const { $knob } = mount();
     const move = vi.fn();
-    const destroyed = track($knob, { move });
 
-    destroyed.destroy();
+    bindDrag($knob, { signal: AbortSignal.abort(), move });
+
     await commands.drag("#knob", { dy: 40 });
 
     expect(move).not.toHaveBeenCalled();

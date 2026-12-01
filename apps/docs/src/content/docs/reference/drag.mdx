@@ -1,6 +1,6 @@
 ---
 title: Drag
-description: trackDrag() from @agencecinq/utils, the pointer plumbing of a drag, with the distance and speed of the gesture.
+description: bindDrag() from @agencecinq/utils, the pointer plumbing of a drag, with the distance and speed of the gesture.
 ---
 
 import DragDiceTray from '../_components/DragDiceTray.astro';
@@ -11,13 +11,15 @@ get subtly wrong: capture the pointer so the drag survives leaving the element,
 follow only that pointer, end on a release but also when the browser takes the
 pointer back, clean up in every case.
 
-`trackDrag()` owns that plumbing and hands back raw values: the distance from the
+`bindDrag()` owns that plumbing and hands back raw values: the distance from the
 press and the speed over the last 50 ms. The component decides what they mean: a
 value, a ratio, a dismiss, a throw.
 
 ## Install
 
-`trackDrag` ships with `@agencecinq/utils` 9.1 and later.
+`bindDrag` ships with `@agencecinq/utils` 12.0 and later. From 9.1 to 11.x it
+was `trackDrag()`, see the
+[migration from 11.x](https://github.com/agencecinq/ui/tree/main/packages/utils#from-11x-to-120).
 
 ```bash
 pnpm add @agencecinq/utils
@@ -27,18 +29,18 @@ pnpm add @agencecinq/utils
 
 A tray of dice. Drag a die and let go: thrown fast, it slides across the tray,
 bounces off the walls and rolls. A tap, or Enter on a focused die, rolls it in
-place. The panel shows what `trackDrag` reports.
+place. The panel shows what `bindDrag` reports.
 
 <DragDiceTray />
 
-One tracker listens on the tray. `target()` hands each press to the die it lands
+One listener on the tray. `target()` hands each press to the die it lands
 on, so the dice need no listener of their own, and the tray gets `[dragging]`
 for the cursor:
 
 ```ts
-import { trackDrag } from "@agencecinq/utils";
+import { bindDrag } from "@agencecinq/utils";
 
-trackDrag($tray, {
+bindDrag($tray, {
   host: $tray,
   target: (event) => event.target.closest("[data-die]"),
   start: (event) => {
@@ -78,6 +80,7 @@ release: a slow drag only places the die, a fast one throws it with that speed.
 
 | Option | Role |
 | ------ | ---- |
+| `signal` | An `AbortSignal`. Its abort removes the listeners and stops a running gesture without calling `end`, as with `addEventListener()`. |
 | `host` | Element that gets `[dragging]` while a gesture runs. Style the grab cursor or turn transitions off from it. |
 | `target(event)` | Element that takes the pointer for this press, or `null` to ignore it. Defaults to the listened element. |
 | `start(event)` | A primary press. The gesture already holds the pointer and the host has `[dragging]`, so it can act on the press. Return `false` to give the gesture up, for instance while the component is closed. |
@@ -89,17 +92,21 @@ a second finger is ignored until the first one lets go.
 
 ## In a component
 
-Track in `init()`, stop in `destroy()`. `cancel()` stops a running gesture
-without calling `end`, when the component closes under the finger for instance:
+Bind in `init()` with a fresh `AbortController`, abort it in `destroy()`. The
+returned `cancel()` stops a running gesture without calling `end`, when the
+component closes under the finger for instance:
 
 ```ts
-import { trackDrag, type DragTracker } from "@agencecinq/utils";
+import { bindDrag, type Drag } from "@agencecinq/utils";
 
 class Sheet extends HTMLElement {
-  #drag: DragTracker | null = null;
+  #controller: AbortController | null = null;
+  #drag: Drag | null = null;
 
   init(): void {
-    this.#drag = trackDrag(this.$handle, {
+    this.#controller = new AbortController();
+    this.#drag = bindDrag(this.$handle, {
+      signal: this.#controller.signal,
       host: this,
       start: () => this.open,
       move: (event, { dy }) => this.style.setProperty("--offset", `${dy}px`),
@@ -110,7 +117,7 @@ class Sheet extends HTMLElement {
   }
 
   destroy(): void {
-    this.#drag?.destroy();
+    this.#controller?.abort();
   }
 
   close(): void {
@@ -155,5 +162,5 @@ await commands.drag("#handle", { dy: 80, steps: 2, delay: 0 }); // a flick
 ```
 
 Move slowly by default, about one step per frame: a fast move reads as a flick.
-`trackDrag` itself is tested there once, so a component only tests what its
+`bindDrag` itself is tested there once, so a component only tests what its
 values mean.

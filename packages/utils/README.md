@@ -5,10 +5,24 @@
 
 > Shared event names and helpers for CINQ UI Web Components.
 
-The contract between CINQ UI packages: event constants, event dispatch
-helpers, focus and scroll utilities, and attribute parsers. Every component
-package depends on it and imports it rather than bundling it, so a page built
-with Vite or another bundler loads one copy.
+The contract between CINQ UI packages: event constants and their dispatch,
+behaviors, focus helpers and attribute parsers. Every component package depends
+on it and imports it rather than bundling it, so a page built with Vite or
+another bundler loads one copy.
+
+## Naming
+
+The name of an export tells what it returns and how long it acts.
+
+| Form | Role | Exports |
+| ---- | ---- | ------- |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag` |
+| verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements` |
+| `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
+| common name | Computes a value or wraps a function. | `clamp`, `throttle`, `debounce` |
+
+Each export has its own file, named after it in kebab-case, and each type is
+named after its export (`DispatchEventOptions`, `DragOptions`).
 
 ## Installation
 
@@ -83,17 +97,26 @@ if (typeof result === "boolean") {
 
 Types: `WaitUntil`, `BeforeEventDetail<T>`.
 
-## Drag
+## Behaviors
 
-`trackDrag(element, options)` follows one pointer gesture at a time on
-`element`: it captures the pointer on a primary press, follows that pointer
-only, and ends on release, cancel or lost capture. It returns raw values, and
-the component decides what they mean (a value, a ratio, a dismiss).
+A behavior binds to an element and acts until its `signal` aborts, as an
+`addEventListener()` does. It reads the state from the DOM and writes only the
+attribute its pattern defines. It sets no role and no label.
+
+### `bindDrag(element, options)`
+
+`bindDrag()` follows one pointer gesture at a time on `element`: it captures
+the pointer on a primary press, follows that pointer only, and ends on release,
+cancel or lost capture. It returns raw values, and the component decides what
+they mean (a value, a ratio, a dismiss).
 
 ```js
-import { trackDrag } from "@agencecinq/utils";
+import { bindDrag } from "@agencecinq/utils";
 
-const drag = trackDrag($handle, {
+// in init()
+this.#controller = new AbortController();
+this.#drag = bindDrag($handle, {
+  signal: this.#controller.signal,
   host: this, // gets [dragging] while a gesture runs
   start: (event) => this.open, // return false to ignore this press
   move: (event, { dx, dy, vx, vy }) => {},
@@ -101,7 +124,7 @@ const drag = trackDrag($handle, {
 });
 
 // in destroy()
-drag.destroy();
+this.#controller.abort();
 ```
 
 | Value | Meaning |
@@ -112,16 +135,17 @@ drag.destroy();
 
 | Option | Role |
 | ------ | ---- |
+| `signal` | An `AbortSignal`. Its abort removes the listeners and stops a running gesture without calling `end`. |
 | `host` | Element that gets `[dragging]` while a gesture runs. |
 | `target(event)` | Element that takes the pointer for this press, or `null` to ignore it. Defaults to `element`. Lets one listener on a container start gestures on its children. |
 | `start(event)` | A primary press, once the gesture holds the pointer and the host has `[dragging]`. Return `false` to give it up. |
 | `move(event, values)` | Each move of the tracked pointer. |
 | `end(event, values)` | The release, or the cancel with `canceled: true`. |
 
-`cancel()` stops a running gesture without calling `end`, for instance when
-the component closes. `destroy()` also removes the listeners. Set
-`touch-action: none` on the element, or touch drags turn into page scroll.
-Types: `DragOptions`, `DragValues`, `DragEndValues`, `DragTracker`.
+The returned `cancel()` stops a running gesture without calling `end`, for
+instance when the component closes. Set `touch-action: none` on the element, or
+touch drags turn into page scroll. Types: `Drag`, `DragOptions`, `DragValues`,
+`DragEndValues`.
 
 ## Focus
 
@@ -148,22 +172,14 @@ import { focusByKey } from "@agencecinq/utils";
 };
 ```
 
-## Scroll lock
-
-| Export | Role |
-| ------ | ---- |
-| `disableScroll()` | Lock document scroll and keep the position. |
-| `enableScroll(position?)` | Unlock and restore the previous position, unless `position` is a number or `false`. |
-
 ## Attribute parsers
 
 | Export | Role |
 | ------ | ---- |
 | `parseBoolean(value, fallback?)` | `"false"` / `"0"` to `false`, absent to `fallback`. |
 | `parseNumber(value, fallback)` | Finite number or `fallback`. |
-| `parseList(value)` | Space-separated tokens to `string[]`. |
 
-## Other helpers
+## Functions
 
 | Export | Role |
 | ------ | ---- |
@@ -172,6 +188,46 @@ import { focusByKey } from "@agencecinq/utils";
 | `debounce(fn, wait)` | Trailing debounce. |
 
 ## Migration
+
+### From 11.x to 12.0
+
+The exports follow one naming rule (see [Naming](#naming)). `trackDrag()` becomes
+the behavior `bindDrag()`, unbound by an `AbortSignal`, and the helpers no
+component used are gone.
+
+1. **Replace `trackDrag()` with `bindDrag()`** and pass it a `signal`. Abort
+   the controller where you called `destroy()`. `cancel()` stays on the
+   returned object, and the `DragTracker` type becomes `Drag`:
+
+   ```js
+   // Before
+   this.#drag = trackDrag($handle, { host: this, move });
+   this.#drag.destroy();
+
+   // After
+   this.#controller = new AbortController();
+   this.#drag = bindDrag($handle, { signal: this.#controller.signal, host: this, move });
+   this.#controller.abort();
+   ```
+
+2. **Rename the `Options` type** to `DispatchEventOptions`.
+3. **Replace `disableScroll()` and `enableScroll()`.** A modal `<dialog>`
+   already makes the rest of the page inert. To stop the page from scrolling
+   behind it, lock the scroll in CSS:
+
+   ```css
+   html:has(dialog:modal) {
+     overflow: hidden;
+   }
+   ```
+
+4. **Replace `parseList(value)`** with
+   `value?.trim().split(/\s+/).filter(Boolean) ?? []`, or with
+   `ariaControlsElements` and the other element reflections when you resolve
+   ID references.
+5. **Update the components with utils.** The components released with utils
+   12 import `bindDrag()`. On a page without a bundler, update `utils.js` in the
+   import map together with every component file.
 
 ### From 10.x to 11.0
 

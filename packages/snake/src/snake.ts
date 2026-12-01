@@ -2,9 +2,8 @@ import {
   dispatchEvent,
   EVENTS,
   parseNumber,
-  trackDrag,
+  bindDrag,
   type DragEndValues,
-  type DragTracker,
 } from "@agencecinq/utils";
 import { color, COLS, ROWS, STEP_MS, STEP_MS_MIN, SWIPE_PX } from "./config.js";
 import Game from "./game.js";
@@ -32,7 +31,8 @@ export class Snake extends HTMLElement {
   #loop: Loop | null = null;
   #renderer: Renderer | null = null;
   #keyboard: Keyboard | null = null;
-  #swipe: DragTracker | null = null;
+  /** Unbinds the swipe. */
+  #controller: AbortController | null = null;
 
   connectedCallback(): void {
     this.init();
@@ -84,7 +84,9 @@ export class Snake extends HTMLElement {
     this.#loop = new Loop(STEP_MS, this.#tick, this.#draw);
 
     this.addEventListener("keydown", this.#handleKeydown);
-    this.#swipe = trackDrag(this.$canvas, {
+    this.#controller = new AbortController();
+    bindDrag(this.$canvas, {
+      signal: this.#controller.signal,
       start: this.#handleSwipeStart,
       end: this.#handleSwipeEnd,
     });
@@ -104,8 +106,8 @@ export class Snake extends HTMLElement {
     this.#loop = null;
 
     this.removeEventListener("keydown", this.#handleKeydown);
-    this.#swipe?.destroy();
-    this.#swipe = null;
+    this.#controller?.abort();
+    this.#controller = null;
 
     this.#renderer = null;
     this.#keyboard = null;

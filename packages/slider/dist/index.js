@@ -1,19 +1,19 @@
-import { EVENTS as e, clamp as t, dispatchEvent as n, parseNumber as r, trackDrag as i } from "@agencecinq/utils";
+import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseNumber as i } from "@agencecinq/utils";
 //#region src/geometry.ts
 var a = (e, t, n) => {
 	let r = n - t;
 	return r > 0 ? (e - t) / r : 0;
-}, o = (e, t, n) => t + e * (n - t), s = (e) => e.toString().split(".")[1]?.length ?? 0, c = (e, n, r, i) => {
-	if (i <= 0) return t(e, n, r);
-	let a = n + Math.round((e - n) / i) * i, o = Math.max(s(n), s(i));
-	return t(Number(a.toFixed(o)), n, r);
-}, l = (e, t) => Math.max(0, e - t), u = (e, t) => Math.max(0, e - 2 * t), d = (e, t, n, r) => r || n ? e === "min" ? t : 0 : e === "max" ? t : 0, f = (e, n, r, i, a) => {
-	let o = a ? n.height : n.width, s = a ? n.top : n.left, c = l(o, r);
+}, o = (e, t, n) => t + e * (n - t), s = (e) => e.toString().split(".")[1]?.length ?? 0, c = (e, t, r, i) => {
+	if (i <= 0) return n(e, t, r);
+	let a = t + Math.round((e - t) / i) * i, o = Math.max(s(t), s(i));
+	return n(Number(a.toFixed(o)), t, r);
+}, l = (e, t) => Math.max(0, e - t), u = (e, t) => Math.max(0, e - 2 * t), d = (e, t, n, r) => r || n ? e === "min" ? t : 0 : e === "max" ? t : 0, f = (e, t, r, i, a) => {
+	let o = a ? t.height : t.width, s = a ? t.top : t.left, c = l(o, r);
 	if (c <= 0) return 0;
-	let u = e - s - r / 2, d = t(u / c, 0, 1);
+	let u = e - s - r / 2, d = n(u / c, 0, 1);
 	return a || i ? 1 - d : d;
-}, p = (e, n, r, i, a, o, s, c, l) => {
-	let u = d(r, s, c, l), f = e - (l ? n.top : n.left) - u, p = t(f, 0, o), m = o > 0 ? p / o : 0, h = a - i;
+}, p = (e, t, r, i, a, o, s, c, l) => {
+	let u = d(r, s, c, l), f = e - (l ? t.top : t.left) - u, p = n(f, 0, o), m = o > 0 ? p / o : 0, h = a - i;
 	return l || c ? a - h * m : i + h * m;
 }, m = class {
 	#e;
@@ -98,7 +98,7 @@ var a = (e, t, n) => {
 		this.destroy();
 	}
 	attributeChangedCallback(e, t, n) {
-		e === "data-step" ? this.step = r(n, 1) : e === "data-page" && (this.page = r(n, 10));
+		e === "data-step" ? this.step = i(n, 1) : e === "data-page" && (this.page = i(n, 10));
 	}
 	rect() {
 		return this.getBoundingClientRect();
@@ -116,18 +116,24 @@ var a = (e, t, n) => {
 		e.setAttribute("aria-valuetext", n);
 	}
 	bindThumb(e) {
-		e.tabIndex < 0 && !e.hasAttribute("tabindex") && (e.tabIndex = 0), e.style.touchAction = "none", e.addEventListener("keydown", this.#i), this.#n.set(e, i(e, {
+		e.tabIndex < 0 && !e.hasAttribute("tabindex") && (e.tabIndex = 0), e.style.touchAction = "none", e.addEventListener("keydown", this.#i);
+		let n = new AbortController(), r = t(e, {
+			signal: n.signal,
 			host: this,
 			start: this.#o,
 			move: this.#s,
 			end: this.#c
-		})), e.addEventListener("focus", this.#a);
+		});
+		this.#n.set(e, {
+			drag: r,
+			controller: n
+		}), e.addEventListener("focus", this.#a);
 	}
 	unbindThumb(e) {
-		e.removeEventListener("keydown", this.#i), this.#n.get(e)?.destroy(), this.#n.delete(e), e.removeEventListener("focus", this.#a), e.style.removeProperty("touch-action");
+		e.removeEventListener("keydown", this.#i), this.#n.get(e)?.controller.abort(), this.#n.delete(e), e.removeEventListener("focus", this.#a), e.style.removeProperty("touch-action");
 	}
 	clearDragState() {
-		this.#n.forEach((e) => e.cancel()), this.#r = null;
+		this.#n.forEach(({ drag: e }) => e.cancel()), this.#r = null;
 	}
 	#i = (e) => {
 		this.onKeydown(e);
@@ -159,13 +165,13 @@ var a = (e, t, n) => {
 		return this.$thumb?.getAttribute("aria-orientation") ?? null;
 	}
 	get min() {
-		return r(this.$thumb?.getAttribute("aria-valuemin"), 0);
+		return i(this.$thumb?.getAttribute("aria-valuemin"), 0);
 	}
 	get max() {
-		return r(this.$thumb?.getAttribute("aria-valuemax"), 100);
+		return i(this.$thumb?.getAttribute("aria-valuemax"), 100);
 	}
 	get value() {
-		return r(this.$thumb?.getAttribute("aria-valuenow"), this.min);
+		return i(this.$thumb?.getAttribute("aria-valuenow"), this.min);
 	}
 	get ratio() {
 		return a(this.value, this.min, this.max);
@@ -173,7 +179,7 @@ var a = (e, t, n) => {
 	init() {
 		let e = this.querySelectorAll("[role=\"slider\"]");
 		if (e.length !== 1) throw Error("cinq-slider: exactly one [role=\"slider\"] thumb is required");
-		this.$thumb = e[0], this.step = r(this.getAttribute("data-step"), 1), this.page = r(this.getAttribute("data-page"), 10), this.bindThumb(this.$thumb), this.observeResize(), this.sync();
+		this.$thumb = e[0], this.step = i(this.getAttribute("data-step"), 1), this.page = i(this.getAttribute("data-page"), 10), this.bindThumb(this.$thumb), this.observeResize(), this.sync();
 	}
 	destroy() {
 		this.$thumb && this.unbindThumb(this.$thumb), this.disconnectResize(), this.clearDragState(), this.$thumb = null;
@@ -211,10 +217,10 @@ var a = (e, t, n) => {
 		let { preventDefault: r, delta: i } = n;
 		r && e.preventDefault(), i !== 0 && this.setValue(this.value + i);
 	}
-	#e(t, r) {
+	#e(t, n) {
 		if (!this.$thumb) return;
 		let { min: i, max: o } = this, s = a(t, i, o);
-		this.$thumb.setAttribute("aria-valuenow", String(t)), this.setValuetext(this.$thumb, t), this.style.setProperty("--value", String(t)), this.style.setProperty("--ratio", String(s)), r && n(this, e.SLIDER_CHANGE, {
+		this.$thumb.setAttribute("aria-valuenow", String(t)), this.setValuetext(this.$thumb, t), this.style.setProperty("--value", String(t)), this.style.setProperty("--ratio", String(s)), n && r(this, e.SLIDER_CHANGE, {
 			min: t,
 			max: t,
 			$thumb: this.$thumb
@@ -237,10 +243,10 @@ var _ = class extends h {
 		return this.#n;
 	}
 	get min() {
-		return r(this.$min?.getAttribute("aria-valuenow"), this.#t);
+		return i(this.$min?.getAttribute("aria-valuenow"), this.#t);
 	}
 	get max() {
-		return r(this.$max?.getAttribute("aria-valuenow"), this.#n);
+		return i(this.$max?.getAttribute("aria-valuenow"), this.#n);
 	}
 	get orientation() {
 		return this.$max?.getAttribute("aria-orientation") ?? null;
@@ -249,7 +255,7 @@ var _ = class extends h {
 		let e = [...this.querySelectorAll("[role=\"slider\"]")];
 		if (e.length !== 2) throw Error("cinq-slider-range: exactly two [role=\"slider\"] thumbs are required");
 		let [t, n] = e;
-		this.$max = t, this.$min = n, this.step = r(this.getAttribute("data-step"), 1), this.page = r(this.getAttribute("data-page"), 10), this.#t = r(this.$max.getAttribute("aria-valuemin"), 0), this.#n = r(this.$max.getAttribute("aria-valuemax"), 100), this.bindThumb(this.$max), this.bindThumb(this.$min), this.observeResize(), this.sync();
+		this.$max = t, this.$min = n, this.step = i(this.getAttribute("data-step"), 1), this.page = i(this.getAttribute("data-page"), 10), this.#t = i(this.$max.getAttribute("aria-valuemin"), 0), this.#n = i(this.$max.getAttribute("aria-valuemax"), 100), this.bindThumb(this.$max), this.bindThumb(this.$min), this.observeResize(), this.sync();
 	}
 	destroy() {
 		for (let e of [this.$max, this.$min]) e && this.unbindThumb(e);
@@ -305,14 +311,14 @@ var _ = class extends h {
 	#i(e) {
 		return u(this.isVertical ? this.clientHeight : this.clientWidth, e);
 	}
-	#a(t, r, i, o) {
+	#a(t, n, i, o) {
 		if (!this.$min || !this.$max) return;
-		let s = this.#t, l = this.#n, u = c(t, s, l, this.step), d = c(r, s, l, this.step);
+		let s = this.#t, l = this.#n, u = c(t, s, l, this.step), d = c(n, s, l, this.step);
 		i === "min" ? u = Math.min(u, d) : d = Math.max(d, u), this.#e = i, this.setAttribute("data-active", i), this.$min.setAttribute("aria-valuenow", String(u)), this.$max.setAttribute("aria-valuenow", String(d)), this.$min.setAttribute("aria-valuemax", String(d)), this.$max.setAttribute("aria-valuemin", String(u)), this.setValuetext(this.$min, u), this.setValuetext(this.$max, d);
 		let f = a(u, s, l), p = a(d, s, l);
 		if (this.style.setProperty("--min", String(u)), this.style.setProperty("--max", String(d)), this.style.setProperty("--min-ratio", String(f)), this.style.setProperty("--max-ratio", String(p)), u === d ? this.setAttribute("data-collapsed", "") : this.removeAttribute("data-collapsed"), o) {
 			let t = i === "min" ? this.$min : this.$max;
-			n(this, e.SLIDER_CHANGE, {
+			r(this, e.SLIDER_CHANGE, {
 				min: u,
 				max: d,
 				$thumb: t

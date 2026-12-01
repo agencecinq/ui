@@ -1,4 +1,4 @@
-import { parseNumber, trackDrag, type DragTracker } from "@agencecinq/utils";
+import { bindDrag, parseNumber, type Drag } from "@agencecinq/utils";
 import type { FormatValue } from "./types.js";
 
 /**
@@ -16,8 +16,8 @@ export abstract class SliderBase extends HTMLElement {
 
   #formatValue?: FormatValue;
   #resizeObserver: ResizeObserver | null = null;
-  /** One tracker per thumb: a range has two. */
-  #trackers = new Map<HTMLElement, DragTracker>();
+  /** One drag per thumb, with the controller that unbinds it: a range has two. */
+  #drags = new Map<HTMLElement, { drag: Drag; controller: AbortController }>();
   /** Pointer to thumb center while dragging, so the thumb does not jump under the pointer. */
   #drag: { offset: number; $thumb: HTMLElement } | null = null;
 
@@ -126,30 +126,32 @@ export abstract class SliderBase extends HTMLElement {
 
     $thumb.style.touchAction = "none";
     $thumb.addEventListener("keydown", this.#handleKeydown);
-    this.#trackers.set(
-      $thumb,
-      trackDrag($thumb, {
-        host: this,
-        start: this.#handleDragStart,
-        move: this.#handleDragMove,
-        end: this.#handleDragEnd,
-      }),
-    );
+
+    const controller = new AbortController();
+    const drag = bindDrag($thumb, {
+      signal: controller.signal,
+      host: this,
+      start: this.#handleDragStart,
+      move: this.#handleDragMove,
+      end: this.#handleDragEnd,
+    });
+
+    this.#drags.set($thumb, { drag, controller });
 
     $thumb.addEventListener("focus", this.#handleThumbFocus);
   }
 
   protected unbindThumb($thumb: HTMLElement): void {
     $thumb.removeEventListener("keydown", this.#handleKeydown);
-    this.#trackers.get($thumb)?.destroy();
-    this.#trackers.delete($thumb);
+    this.#drags.get($thumb)?.controller.abort();
+    this.#drags.delete($thumb);
     $thumb.removeEventListener("focus", this.#handleThumbFocus);
     $thumb.style.removeProperty("touch-action");
   }
 
-  /** Stops a running drag: its tracker removes `[dragging]`. */
+  /** Stops a running drag: the cancel removes `[dragging]`. */
   protected clearDragState(): void {
-    this.#trackers.forEach((tracker) => tracker.cancel());
+    this.#drags.forEach(({ drag }) => drag.cancel());
     this.#drag = null;
   }
 

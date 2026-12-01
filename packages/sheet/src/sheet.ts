@@ -1,9 +1,9 @@
 import {
   EVENTS,
   dispatchBeforeEvent,
-  trackDrag,
+  bindDrag,
+  type Drag,
   type DragEndValues,
-  type DragTracker,
   type DragValues,
 } from "@agencecinq/utils";
 
@@ -31,10 +31,10 @@ export class Sheet extends HTMLElement {
   $dialog: HTMLDialogElement | null = null;
   $handle: HTMLElement | null = null;
 
+  /** Unbinds the pull on the handle and the pull on the buttons. */
+  #controller: AbortController | null = null;
   /** Pull on the handle to dismiss. */
-  #drag: DragTracker | null = null;
-  /** Pull up on a button that opens the sheet. */
-  #pull: DragTracker | null = null;
+  #drag: Drag | null = null;
   #ignoreCommandUntil = 0;
   #pending: Promise<boolean> | null = null;
 
@@ -101,8 +101,13 @@ export class Sheet extends HTMLElement {
       this.$dialog.addEventListener("click", this.#handleClick);
     }
 
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
     if (this.$handle) {
-      this.#drag = trackDrag(this.$handle, {
+      this.#drag = bindDrag(this.$handle, {
+        signal,
         host: this,
         start: () => this.#open,
         move: this.#handleDragMove,
@@ -110,7 +115,9 @@ export class Sheet extends HTMLElement {
       });
     }
 
-    this.#pull = trackDrag(document, {
+    // Pull up on a button that opens the sheet.
+    bindDrag(document, {
+      signal,
       target: this.#pullTarget,
       start: this.#handlePullStart,
       end: this.#handlePullEnd,
@@ -119,10 +126,9 @@ export class Sheet extends HTMLElement {
 
   /** Detaches listeners and closes the dialog. Safe to call from outside while the host stays mounted. */
   destroy(): void {
-    this.#drag?.destroy();
-    this.#pull?.destroy();
+    this.#controller?.abort();
+    this.#controller = null;
     this.#drag = null;
-    this.#pull = null;
 
     if (!this.$dialog) {
       return;

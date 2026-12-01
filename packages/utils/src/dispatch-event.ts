@@ -1,4 +1,4 @@
-export type Options = {
+export type DispatchEventOptions = {
   /** Whether the event bubbles (default `true`). */
   bubbles?: boolean;
   /** Whether `preventDefault()` can cancel the event (default `true`). */
@@ -30,7 +30,7 @@ export const dispatchEvent = <T = unknown>(
   target: EventTarget,
   name: string,
   detail?: T,
-  options: Options = {},
+  options: DispatchEventOptions = {},
 ): boolean => {
   const { bubbles = true, cancelable = true } = options;
 

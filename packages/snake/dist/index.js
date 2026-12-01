@@ -1,4 +1,4 @@
-import { EVENTS as e, dispatchEvent as t, parseNumber as n, trackDrag as r } from "@agencecinq/utils";
+import { EVENTS as e, bindDrag as t, dispatchEvent as n, parseNumber as r } from "@agencecinq/utils";
 //#region src/config.ts
 var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 	up: "down",
@@ -209,19 +209,20 @@ var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 		if (this.$canvas = this.querySelector("canvas"), !this.$canvas) throw Error("Snake must contain a canvas element");
 		let e = this.$canvas.getContext("2d");
 		if (!e) throw Error("Snake could not get a 2d canvas context");
-		this.#n = new m(this.$canvas, e), this.#r = new f(this.#s), this.#t = new p(130, this.#c, this.#l), this.addEventListener("keydown", this.#p), this.#i = r(this.$canvas, {
+		this.#n = new m(this.$canvas, e), this.#r = new f(this.#s), this.#t = new p(130, this.#c, this.#l), this.addEventListener("keydown", this.#p), this.#i = new AbortController(), t(this.$canvas, {
+			signal: this.#i.signal,
 			start: this.#m,
 			end: this.#h
 		}), this.#o(!1), this.sync(), this.#t.start();
 	}
 	destroy() {
-		this.#t && (this.#t.stop(), this.#t = null, this.removeEventListener("keydown", this.#p), this.#i?.destroy(), this.#i = null, this.#n = null, this.#r = null);
+		this.#t && (this.#t.stop(), this.#t = null, this.removeEventListener("keydown", this.#p), this.#i?.abort(), this.#i = null, this.#n = null, this.#r = null);
 	}
 	sync() {
 		this.#n?.resize(), this.#l();
 	}
 	replay() {
-		this.#e.reset(), this.#d(), this.sync(), this.#t?.start(), this.$canvas?.focus(), t(this, e.SNAKE_REPLAY, { score: this.#e.score }, { cancelable: !1 });
+		this.#e.reset(), this.#d(), this.sync(), this.#t?.start(), this.$canvas?.focus(), n(this, e.SNAKE_REPLAY, { score: this.#e.score }, { cancelable: !1 });
 	}
 	get score() {
 		return this.#e.score;
@@ -234,13 +235,13 @@ var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 	}
 	#a() {
 		return {
-			cols: Math.max(1, Math.floor(n(this.getAttribute("cols"), 21))),
-			rows: Math.max(1, Math.floor(n(this.getAttribute("rows"), 15)))
+			cols: Math.max(1, Math.floor(r(this.getAttribute("cols"), 21))),
+			rows: Math.max(1, Math.floor(r(this.getAttribute("rows"), 15)))
 		};
 	}
-	#o(n) {
+	#o(t) {
 		let { cols: r, rows: i } = this.#a();
-		(r !== this.#e.cols || i !== this.#e.rows) && (this.#e.setSize(r, i), this.#d(), this.sync(), this.#t?.start(), n && t(this, e.SNAKE_REPLAY, { score: this.#e.score }, { cancelable: !1 }));
+		(r !== this.#e.cols || i !== this.#e.rows) && (this.#e.setSize(r, i), this.#d(), this.sync(), this.#t?.start(), t && n(this, e.SNAKE_REPLAY, { score: this.#e.score }, { cancelable: !1 }));
 	}
 	#s = (e) => {
 		if (!this.#e.alive) return;
@@ -248,8 +249,8 @@ var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 		this.#e.setDirection(e), t && this.#e.started && (this.#c(), this.#t?.hold());
 	};
 	#c = () => {
-		let n = this.#e.tick();
-		n === "eat" ? (this.#d(), t(this, e.SNAKE_EAT, { score: this.#e.score }, { cancelable: !1 })) : n === "dead" && this.#u();
+		let t = this.#e.tick();
+		t === "eat" ? (this.#d(), n(this, e.SNAKE_EAT, { score: this.#e.score }, { cancelable: !1 })) : t === "dead" && this.#u();
 	};
 	#l = () => {
 		this.#n && this.$canvas && this.#n.draw({
@@ -260,7 +261,7 @@ var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 		}, this.#f());
 	};
 	#u() {
-		this.#t?.stop(), this.#l(), t(this, e.SNAKE_OVER, { score: this.#e.score }, { cancelable: !1 });
+		this.#t?.stop(), this.#l(), n(this, e.SNAKE_OVER, { score: this.#e.score }, { cancelable: !1 });
 	}
 	#d() {
 		this.#t && (this.#t.stepMs = Math.max(70, 130 - this.#e.score * 5));
