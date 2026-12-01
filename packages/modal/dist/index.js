@@ -1,15 +1,16 @@
-import { EVENTS as e, dispatchBeforeEvent as t } from "@agencecinq/utils";
+import { EVENTS as e, bindDialogDismiss as t, createRequest as n } from "@agencecinq/utils";
 //#region src/modal.ts
-var n = "closedBy" in HTMLDialogElement.prototype, r = class r extends HTMLElement {
+var r = class r extends HTMLElement {
 	trigger = null;
 	$dialog = null;
 	#e = null;
-	#t = (e) => {
+	#t = n(document.documentElement);
+	#n = (e) => {
 		let t = e.source instanceof HTMLElement ? e.source : null;
 		switch (e.command) {
 			case "show-modal": {
 				let n = t?.hasAttribute("data-replace") ? t.closest("cinq-modal") : null;
-				e.preventDefault(), this.trigger = t, n instanceof r && n !== this ? this.#i(n) : this.show();
+				e.preventDefault(), this.trigger = t, n instanceof r && n !== this ? this.#r(n) : this.show();
 				break;
 			}
 			case "request-close": {
@@ -18,15 +19,6 @@ var n = "closedBy" in HTMLDialogElement.prototype, r = class r extends HTMLEleme
 				break;
 			}
 		}
-	};
-	#n = (e) => {
-		e.cancelable && (e.preventDefault(), this.close());
-	};
-	#r = (e) => {
-		let t = this.$dialog;
-		if (!t || e.target !== t || t.getAttribute("closedby") !== "any") return;
-		let n = t.getBoundingClientRect();
-		e.clientX >= n.left && e.clientX <= n.right && e.clientY >= n.top && e.clientY <= n.bottom || this.close();
 	};
 	connectedCallback() {
 		this.init();
@@ -37,13 +29,18 @@ var n = "closedBy" in HTMLDialogElement.prototype, r = class r extends HTMLEleme
 	init() {
 		if (this.$dialog = this.querySelector("dialog"), !this.$dialog) throw Error("Modal: No <dialog> found");
 		if (!this.$dialog.id) throw Error("Modal: dialog id attribute is required");
-		this.$dialog.addEventListener("command", this.#t), this.$dialog.addEventListener("cancel", this.#n), n || this.$dialog.addEventListener("click", this.#r);
+		this.#e = new AbortController();
+		let { signal: e } = this.#e;
+		this.$dialog.addEventListener("command", this.#n, { signal: e }), t(this.$dialog, {
+			signal: e,
+			dismiss: () => this.close()
+		});
 	}
 	destroy() {
-		this.$dialog && (this.$dialog.removeEventListener("command", this.#t), this.$dialog.removeEventListener("cancel", this.#n), this.$dialog.removeEventListener("click", this.#r), this.$dialog.open && this.$dialog.close());
+		this.$dialog && (this.#e?.abort(), this.#e = null, this.$dialog.open && this.$dialog.close());
 	}
 	show() {
-		return this.#a(() => this.#o(!0));
+		return this.#i(() => this.#a(!0));
 	}
 	close(t) {
 		if (!this.$dialog?.open) return Promise.resolve(!1);
@@ -51,32 +48,23 @@ var n = "closedBy" in HTMLDialogElement.prototype, r = class r extends HTMLEleme
 			modal: this.$dialog.id,
 			instance: this
 		};
-		return this.#s(e.MODAL_BEFORE_CLOSE, n, () => this.#o(!1, t));
+		return this.#t(e.MODAL_BEFORE_CLOSE, n, () => this.#a(!1, t));
 	}
-	#i(e) {
-		return this.#a(async () => await e.close() && this.#o(!0));
+	#r(e) {
+		return this.#i(async () => await e.close() && this.#a(!0));
 	}
-	#a(t) {
+	#i(t) {
 		if (!this.$dialog || this.$dialog.open) return Promise.resolve(!1);
 		let n = {
 			modal: this.$dialog.id,
 			instance: this,
 			trigger: this.trigger
 		};
-		return this.#s(e.MODAL_BEFORE_OPEN, n, t);
+		return this.#t(e.MODAL_BEFORE_OPEN, n, t);
 	}
-	#o(e, t) {
+	#a(e, t) {
 		let n = this.$dialog;
 		return !n || n.open === e ? !1 : (e ? n.showModal() : n.close(t), !0);
-	}
-	#s(e, n, r) {
-		if (this.#e) return this.#e;
-		let i = t(document.documentElement, e, n);
-		if (i === !1) return Promise.resolve(!1);
-		let a = i === !0 ? r() : i.then((e) => e && r());
-		return typeof a == "boolean" ? Promise.resolve(a) : (this.#e = a.finally(() => {
-			this.#e = null;
-		}), this.#e);
 	}
 };
 customElements.get("cinq-modal") || customElements.define("cinq-modal", r);

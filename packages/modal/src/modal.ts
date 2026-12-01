@@ -1,15 +1,14 @@
-import { EVENTS, dispatchBeforeEvent } from "@agencecinq/utils";
+import { EVENTS, bindDialogDismiss, createRequest } from "@agencecinq/utils";
 
 export type { BeforeCloseDetail, BeforeOpenDetail } from "./types.js";
-
-/** Safari lacks `closedby`: the modal handles `closedby="any"` itself there. */
-const supportsClosedBy = "closedBy" in HTMLDialogElement.prototype;
 
 export class Modal extends HTMLElement {
   trigger: HTMLElement | null = null;
   $dialog: HTMLDialogElement | null = null;
 
-  #pending: Promise<boolean> | null = null;
+  /** Unbinds the commands and the dismisses of the dialog. */
+  #controller: AbortController | null = null;
+  #request = createRequest(document.documentElement);
 
   /**
    * Invoker commands on the dialog: open and close requests go through the
@@ -47,40 +46,6 @@ export class Modal extends HTMLElement {
     }
   };
 
-  /** Escape and light dismiss: route through `close()` unless the browser forces the close. */
-  #handleCancel = (event: Event): void => {
-    if (!event.cancelable) {
-      return;
-    }
-
-    event.preventDefault();
-    this.close();
-  };
-
-  /** `closedby="any"` fallback: a click outside the dialog box closes it. */
-  #handleClick = (event: MouseEvent): void => {
-    const $dialog = this.$dialog;
-
-    if (
-      !$dialog ||
-      event.target !== $dialog ||
-      $dialog.getAttribute("closedby") !== "any"
-    ) {
-      return;
-    }
-
-    const rect = $dialog.getBoundingClientRect();
-    const inside =
-      event.clientX >= rect.left &&
-      event.clientX <= rect.right &&
-      event.clientY >= rect.top &&
-      event.clientY <= rect.bottom;
-
-    if (!inside) {
-      this.close();
-    }
-  };
-
   connectedCallback() {
     this.init();
   }
@@ -104,15 +69,16 @@ export class Modal extends HTMLElement {
       throw new Error("Modal: dialog id attribute is required");
     }
 
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
     this.$dialog.addEventListener(
       "command",
       this.#handleCommand as EventListener,
+      { signal },
     );
-    this.$dialog.addEventListener("cancel", this.#handleCancel);
-
-    if (!supportsClosedBy) {
-      this.$dialog.addEventListener("click", this.#handleClick);
-    }
+    bindDialogDismiss(this.$dialog, { signal, dismiss: () => this.close() });
   }
 
   /** Detaches listeners and closes the dialog. Safe to call from outside while the host stays mounted. */
@@ -121,12 +87,8 @@ export class Modal extends HTMLElement {
       return;
     }
 
-    this.$dialog.removeEventListener(
-      "command",
-      this.#handleCommand as EventListener,
-    );
-    this.$dialog.removeEventListener("cancel", this.#handleCancel);
-    this.$dialog.removeEventListener("click", this.#handleClick);
+    this.#controller?.abort();
+    this.#controller = null;
 
     if (this.$dialog.open) {
       this.$dialog.close();
@@ -205,35 +167,6 @@ export class Modal extends HTMLElement {
     return true;
   }
 
-  /** Commits after the before-event; joins a request already in progress. */
-  #request(
-    name: string,
-    detail: object,
-    commit: () => boolean | Promise<boolean>,
-  ): Promise<boolean> {
-    if (this.#pending) {
-      return this.#pending;
-    }
-
-    const result = dispatchBeforeEvent(document.documentElement, name, detail);
-
-    if (result === false) {
-      return Promise.resolve(false);
-    }
-
-    const committed =
-      result === true ? commit() : result.then((proceed) => proceed && commit());
-
-    if (typeof committed === "boolean") {
-      return Promise.resolve(committed);
-    }
-
-    this.#pending = committed.finally(() => {
-      this.#pending = null;
-    });
-
-    return this.#pending;
-  }
 }
 
 if (!customElements.get("cinq-modal")) {
