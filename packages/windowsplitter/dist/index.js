@@ -1,4 +1,4 @@
-import { EVENTS as e, clamp as t, dispatchEvent as n, parseBoolean as r, parseNumber as i, trackDrag as a } from "@agencecinq/utils";
+import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseBoolean as i, parseNumber as a } from "@agencecinq/utils";
 //#region src/keyboard.ts
 var o = class {
 	#e;
@@ -57,7 +57,8 @@ var o = class {
 	}
 	init() {
 		if (this.$separator = this.querySelector("[role=\"separator\"], [role=\"slider\"]"), !this.$separator) throw Error("cinq-windowsplitter: nested [role=\"separator\"] or [role=\"slider\"] not found");
-		this.#o(), this.$separator.style.touchAction = "none", this.#n = new o(this), this.$separator.addEventListener("keydown", this.#n.handle), this.$separator.addEventListener("pointerdown", this.#p), this.#i = a(this.$separator, {
+		this.#o(), this.$separator.style.touchAction = "none", this.#n = new o(this), this.$separator.addEventListener("keydown", this.#n.handle), this.$separator.addEventListener("pointerdown", this.#p), this.#i = new AbortController(), t(this.$separator, {
+			signal: this.#i.signal,
 			host: this,
 			target: this.#f,
 			start: this.#m,
@@ -66,10 +67,10 @@ var o = class {
 		}), this.#r = !0, this.#s(), this.sync();
 	}
 	destroy() {
-		this.#r && this.$separator && (this.#n && this.$separator.removeEventListener("keydown", this.#n.handle), this.$separator.removeEventListener("pointerdown", this.#p), this.$separator.style.removeProperty("touch-action"), this.#r = !1), this.#i?.destroy(), this.#i = null, this.#a = null, this.#t?.disconnect(), this.#t = null, this.#n = null, this.$separator = null;
+		this.#r && this.$separator && (this.#n && this.$separator.removeEventListener("keydown", this.#n.handle), this.$separator.removeEventListener("pointerdown", this.#p), this.$separator.style.removeProperty("touch-action"), this.#r = !1), this.#i?.abort(), this.#i = null, this.#a = null, this.#t?.disconnect(), this.#t = null, this.#n = null, this.$separator = null;
 	}
 	attributeChangedCallback(e, t, n) {
-		this.#r && (e === "data-mode" ? (this.mode = l(n), this.sync()) : e === "data-step" ? this.step = i(n, 1) : e === "data-page" ? this.page = i(n, 10) : e === "data-fixed" && (this.fixed = r(n)));
+		this.#r && (e === "data-mode" ? (this.mode = l(n), this.sync()) : e === "data-step" ? this.step = a(n, 1) : e === "data-page" ? this.page = a(n, 10) : e === "data-fixed" && (this.fixed = i(n)));
 	}
 	get orientation() {
 		return this.$separator?.getAttribute("aria-orientation") ?? null;
@@ -78,13 +79,13 @@ var o = class {
 		return (this.$separator?.ariaControlsElements ?? [])[0] ?? null;
 	}
 	get min() {
-		return i(this.$separator?.getAttribute("aria-valuemin"), 0);
+		return a(this.$separator?.getAttribute("aria-valuemin"), 0);
 	}
 	get max() {
-		return i(this.$separator?.getAttribute("aria-valuemax"), 100);
+		return a(this.$separator?.getAttribute("aria-valuemax"), 100);
 	}
 	get value() {
-		return i(this.$separator?.getAttribute("aria-valuenow"), this.min);
+		return a(this.$separator?.getAttribute("aria-valuenow"), this.min);
 	}
 	set value(e) {
 		this.setValue(e, !1);
@@ -105,10 +106,10 @@ var o = class {
 	sync() {
 		this.$separator && (this.$separator.setAttribute("aria-valuetext", this.formatValue(this.value)), this.#c(this.value, !1));
 	}
-	setValue(e, n = !0) {
+	setValue(e, t = !0) {
 		if (!this.$separator || this.disabled) return !1;
-		let r = this.value, i = t(Math.round(e), this.min, this.max), a = i !== r || !this.$separator.hasAttribute("aria-valuenow");
-		return this.$separator.setAttribute("aria-valuenow", String(i)), this.$separator.setAttribute("aria-valuetext", this.formatValue(i)), this.#c(i, n && a), a;
+		let r = this.value, i = n(Math.round(e), this.min, this.max), a = i !== r || !this.$separator.hasAttribute("aria-valuenow");
+		return this.$separator.setAttribute("aria-valuenow", String(i)), this.$separator.setAttribute("aria-valuetext", this.formatValue(i)), this.#c(i, t && a), a;
 	}
 	collapse(e = !0) {
 		return this.disabled || this.collapsed ? !1 : (this.#e = this.value, this.setValue(this.min, e));
@@ -122,7 +123,7 @@ var o = class {
 		return this.collapsed ? this.restore(e) : this.collapse(e);
 	}
 	#o() {
-		this.mode = l(this.getAttribute("data-mode")), this.step = i(this.getAttribute("data-step"), 1), this.page = i(this.getAttribute("data-page"), 10), this.fixed = r(this.getAttribute("data-fixed"));
+		this.mode = l(this.getAttribute("data-mode")), this.step = a(this.getAttribute("data-step"), 1), this.page = a(this.getAttribute("data-page"), 10), this.fixed = i(this.getAttribute("data-fixed"));
 	}
 	#s() {
 		this.#t?.disconnect(), this.#t = new ResizeObserver(() => this.#c(this.value, !1)), this.#t.observe(this);
@@ -152,22 +153,22 @@ var o = class {
 		});
 		this.orientation === "vertical" ? this.$primary.style.width = i : this.$primary.style.height = i;
 	}
-	#u(t, r, i) {
+	#u(t, n, i) {
 		if (!t) return;
 		let a = {
-			value: r,
+			value: n,
 			min: this.min,
 			max: this.max,
 			ratio: i,
-			collapsed: r === this.min
+			collapsed: n === this.min
 		};
-		n(this, e.WINDOWSPLITTER_CHANGE, a, { cancelable: !1 });
+		r(this, e.WINDOWSPLITTER_CHANGE, a, { cancelable: !1 });
 	}
-	#d({ dx: e, dy: n }) {
+	#d({ dx: e, dy: t }) {
 		let { min: r, max: i } = this, a = this.#a;
 		if (!a) return this.value;
-		let o = this.orientation === "vertical" ? e : n, s = a.length > 0 ? a.ratio + o / a.length : 0;
-		return t(Math.round(r + (i - r) * s), r, i);
+		let o = this.orientation === "vertical" ? e : t, s = a.length > 0 ? a.ratio + o / a.length : 0;
+		return n(Math.round(r + (i - r) * s), r, i);
 	}
 	#f = () => this.disabled || this.fixed ? null : this.$separator;
 	#p = (e) => {

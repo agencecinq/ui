@@ -4,8 +4,7 @@ import {
   dispatchEvent,
   parseBoolean,
   parseNumber,
-  trackDrag,
-  type DragTracker,
+  bindDrag,
   type DragValues,
 } from "@agencecinq/utils";
 import Keyboard from "./keyboard.js";
@@ -59,7 +58,8 @@ export class WindowSplitter extends HTMLElement {
   #resizeObserver: ResizeObserver | null = null;
   #keyboard: Keyboard | null = null;
   #bound = false;
-  #tracker: DragTracker | null = null;
+  /** Unbinds the drag on the separator. */
+  #controller: AbortController | null = null;
   /** Ratio and host length at the press while dragging; `null` when idle. */
   #drag: { ratio: number; length: number } | null = null;
 
@@ -91,7 +91,9 @@ export class WindowSplitter extends HTMLElement {
     this.#keyboard = new Keyboard(this);
     this.$separator.addEventListener("keydown", this.#keyboard.handle);
     this.$separator.addEventListener("pointerdown", this.#handleFixedPress);
-    this.#tracker = trackDrag(this.$separator, {
+    this.#controller = new AbortController();
+    bindDrag(this.$separator, {
+      signal: this.#controller.signal,
       host: this,
       target: this.#dragTarget,
       start: this.#handleDragStart,
@@ -115,8 +117,8 @@ export class WindowSplitter extends HTMLElement {
       this.#bound = false;
     }
 
-    this.#tracker?.destroy();
-    this.#tracker = null;
+    this.#controller?.abort();
+    this.#controller = null;
     this.#drag = null;
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;

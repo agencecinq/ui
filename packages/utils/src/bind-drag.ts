@@ -16,6 +16,8 @@ export type DragEndValues = DragValues & {
 };
 
 export type DragOptions = {
+  /** Removes the listeners and stops a running gesture when it aborts. */
+  signal?: AbortSignal;
   /** Gets `[dragging]` while a gesture runs. */
   host?: Element;
   /**
@@ -34,11 +36,9 @@ export type DragOptions = {
   end?: (event: PointerEvent, values: DragEndValues) => void;
 };
 
-export type DragTracker = {
+export type Drag = {
   /** Stops a running gesture without calling `end`. */
   cancel(): void;
-  /** Cancels a running gesture and removes the listeners. */
-  destroy(): void;
 };
 
 /**
@@ -63,28 +63,32 @@ type Gesture = {
 };
 
 /**
- * Tracks one pointer gesture at a time on `$element`: captures the pointer on
+ * Follows one pointer gesture at a time on `$element`: captures the pointer on
  * a primary press, follows that pointer only, and ends on release, cancel or
  * lost capture. The caller decides what the values mean.
  *
  * @param $element - Listens for the presses, and takes the pointer unless `target` picks another element.
- * @param options - Callbacks and the element that gets `[dragging]`.
- * @returns `cancel()` and `destroy()`.
+ * @param options - The signal that unbinds it, the callbacks and the element that gets `[dragging]`.
+ * @returns `cancel()`, to stop a running gesture.
  *
  * @example
- * const drag = trackDrag($thumb, {
+ * #controller = new AbortController();
+ *
+ * // in init()
+ * bindDrag($thumb, {
+ *   signal: this.#controller.signal,
  *   host: this,
  *   move: (event, { dx }) => this.setValue(this.valueAt(dx)),
  * });
  *
  * // in destroy()
- * drag.destroy();
+ * this.#controller.abort();
  */
-export const trackDrag = (
+export const bindDrag = (
   $element: EventTarget,
   options: DragOptions = {},
-): DragTracker => {
-  const { host, target, start, move, end } = options;
+): Drag => {
+  const { signal, host, target, start, move, end } = options;
 
   let gesture: Gesture | null = null;
 
@@ -199,23 +203,17 @@ export const trackDrag = (
     ["lostpointercapture", handleEnd],
   ];
 
-  listeners.forEach(([type, listener]) => {
-    $element.addEventListener(type, listener as EventListener);
-  });
-
   const cancel = (): void => {
     if (gesture) {
       stop(gesture);
     }
   };
 
-  const destroy = (): void => {
-    cancel();
+  listeners.forEach(([type, listener]) => {
+    $element.addEventListener(type, listener as EventListener, { signal });
+  });
 
-    listeners.forEach(([type, listener]) => {
-      $element.removeEventListener(type, listener as EventListener);
-    });
-  };
+  signal?.addEventListener("abort", cancel, { once: true });
 
-  return { cancel, destroy };
+  return { cancel };
 };

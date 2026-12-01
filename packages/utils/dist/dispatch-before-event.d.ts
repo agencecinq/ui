@@ -23,4 +23,4 @@ export type BeforeEventDetail<T> = T & {
  * const result = dispatchBeforeEvent(document.documentElement, EVENTS.DRAWER_BEFORE_OPEN, { drawer: id });
  */
 export declare const dispatchBeforeEvent: <T extends object>(target: EventTarget, name: string, detail: T) => boolean | Promise<boolean>;
-//# sourceMappingURL=before-event.d.ts.map
+//# sourceMappingURL=dispatch-before-event.d.ts.map

@@ -1,4 +1,4 @@
-import { EVENTS as e, dispatchBeforeEvent as t, trackDrag as n } from "@agencecinq/utils";
+import { EVENTS as e, bindDrag as t, dispatchBeforeEvent as n } from "@agencecinq/utils";
 //#region src/sheet.ts
 var r = "closedBy" in HTMLDialogElement.prototype, i = 80, a = .5, o = 8, s = 300, c = class c extends HTMLElement {
 	trigger = null;
@@ -26,19 +26,23 @@ var r = "closedBy" in HTMLDialogElement.prototype, i = 80, a = .5, o = 8, s = 30
 	init() {
 		if (this.$dialog = this.querySelector("dialog"), !this.$dialog) throw Error("Sheet: No <dialog> found");
 		if (!this.$dialog.id) throw Error("Sheet: dialog id attribute is required");
-		this.$handle = this.$dialog.querySelector("[data-dom=\"drag-indicator\"]"), this.$dialog.addEventListener("command", this.#o), this.$dialog.addEventListener("cancel", this.#s), this.$dialog.addEventListener("toggle", this.#c), r || this.$dialog.addEventListener("click", this.#l), this.$handle && (this.#e = n(this.$handle, {
+		this.$handle = this.$dialog.querySelector("[data-dom=\"drag-indicator\"]"), this.$dialog.addEventListener("command", this.#o), this.$dialog.addEventListener("cancel", this.#s), this.$dialog.addEventListener("toggle", this.#c), r || this.$dialog.addEventListener("click", this.#l), this.#e = new AbortController();
+		let { signal: e } = this.#e;
+		this.$handle && (this.#t = t(this.$handle, {
+			signal: e,
 			host: this,
 			start: () => this.#a,
 			move: this.#v,
 			end: this.#y
-		})), this.#t = n(document, {
+		})), t(document, {
+			signal: e,
 			target: this.#h,
 			start: this.#g,
 			end: this.#_
 		});
 	}
 	destroy() {
-		this.#e?.destroy(), this.#t?.destroy(), this.#e = null, this.#t = null, this.$dialog && (this.$dialog.removeEventListener("command", this.#o), this.$dialog.removeEventListener("cancel", this.#s), this.$dialog.removeEventListener("toggle", this.#c), this.$dialog.removeEventListener("click", this.#l), this.#p(!1));
+		this.#e?.abort(), this.#e = null, this.#t = null, this.$dialog && (this.$dialog.removeEventListener("command", this.#o), this.$dialog.removeEventListener("cancel", this.#s), this.$dialog.removeEventListener("toggle", this.#c), this.$dialog.removeEventListener("click", this.#l), this.#p(!1));
 	}
 	show() {
 		return this.#f(() => this.#p(!0));
@@ -70,7 +74,7 @@ var r = "closedBy" in HTMLDialogElement.prototype, i = 80, a = .5, o = 8, s = 30
 		e.cancelable && (e.preventDefault(), this.close());
 	};
 	#c = (e) => {
-		e.newState === "closed" && (this.#e?.cancel(), this.#b(0));
+		e.newState === "closed" && (this.#t?.cancel(), this.#b(0));
 	};
 	#l = (e) => {
 		let t = this.$dialog, { target: n, clientX: r, clientY: i } = e;
@@ -108,15 +112,15 @@ var r = "closedBy" in HTMLDialogElement.prototype, i = 80, a = .5, o = 8, s = 30
 	#p(e, t) {
 		let n = this.$dialog;
 		if (!n || this.#a === e) return !1;
-		if (e || (this.#e?.cancel(), this.#b(0)), this.#i && e) {
+		if (e || (this.#t?.cancel(), this.#b(0)), this.#i && e) {
 			let e = this.trigger ?? void 0;
 			return n.showPopover({ source: e }), !0;
 		}
 		return this.#i ? (n.hidePopover(), !0) : e ? (n.showModal(), !0) : (n.close(t), !0);
 	}
-	#m(e, n, r) {
+	#m(e, t, r) {
 		if (this.#r) return this.#r;
-		let i = t(document.documentElement, e, n);
+		let i = n(document.documentElement, e, t);
 		if (i === !1) return Promise.resolve(!1);
 		let a = i === !0 ? r() : i.then((e) => e && r());
 		return typeof a == "boolean" ? Promise.resolve(a) : (this.#r = a.finally(() => {

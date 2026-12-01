@@ -1,4 +1,4 @@
-export type Options = {
+export type DispatchEventOptions = {
     /** Whether the event bubbles (default `true`). */
     bubbles?: boolean;
     /** Whether `preventDefault()` can cancel the event (default `true`). */
@@ -25,5 +25,5 @@ export type Options = {
  * @example
  * dispatchEvent(toast, EVENTS.TOAST_CLOSE, detail, { cancelable: false });
  */
-export declare const dispatchEvent: <T = unknown>(target: EventTarget, name: string, detail?: T, options?: Options) => boolean;
+export declare const dispatchEvent: <T = unknown>(target: EventTarget, name: string, detail?: T, options?: DispatchEventOptions) => boolean;
 //# sourceMappingURL=dispatch-event.d.ts.map

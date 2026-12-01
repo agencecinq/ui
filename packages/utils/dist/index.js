@@ -55,68 +55,8 @@ var e = {
 		waitUntil: o
 	}, { bubbles: !1 });
 	return a = !1, s ? i.length === 0 || Promise.allSettled(i).then((e) => e.every((e) => e.status === "fulfilled")) : !1;
-}, r = (e) => e ? e.trim().split(/\s+/).filter(Boolean) : [], i = (e, t) => {
-	if (e == null || e === "") return t;
-	let n = Number(e);
-	return Number.isFinite(n) ? n : t;
-}, a = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", o = {
-	x: 0,
-	y: 0
-}, s = (e, t) => {
-	e !== void 0 && (o.x = e), t !== void 0 && (o.y = t), window.scrollTo(o.x, o.y);
-};
-function c() {
-	let { documentElement: e, body: t } = document, n = e.scrollLeft, r = e.scrollTop, i = t.scrollLeft, a = t.scrollTop;
-	o.x = window.scrollX || n || i, o.y = window.scrollY || r || a || 0, e.style.setProperty("overflow", "hidden"), e.style.setProperty("height", "100%"), e.style.setProperty("scroll-padding-top", "0px"), s(o.x, o.y);
-}
-function l(e = 0) {
-	let t = !0, n = o.y;
-	typeof e == "number" ? n = e : typeof e == "boolean" && e === !1 && (t = !1);
-	let { documentElement: r } = document;
-	r.style.removeProperty("overflow"), r.style.removeProperty("height"), r.style.removeProperty("scroll-padding-top"), t && s(o.x, n);
-}
-//#endregion
-//#region src/throttle.ts
-var u = (e, t) => {
-	let n = null, r = null, i = () => {
-		r && e(...r), n = null;
-	};
-	return (...e) => {
-		r = e, n ||= setTimeout(i, t);
-	};
-}, d = (e, t) => {
-	let n = null;
-	return (...r) => {
-		n && clearTimeout(n), n = setTimeout(() => {
-			n = null, e(...r);
-		}, t);
-	};
-};
-//#endregion
-//#region src/focus.ts
-function f(e) {
-	return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
-}
-function p(e) {
-	if (!e) return [];
-	let t = [
-		"summary",
-		"a[href]",
-		"button:enabled",
-		"[tabindex]:not([tabindex^=\"-\"])",
-		"input:not([type=hidden]):enabled",
-		"select:enabled",
-		"textarea:enabled",
-		"object",
-		"iframe",
-		"[contenteditable]"
-	].join(",");
-	return Array.from(e.querySelectorAll(t)).filter((e) => f(e) && e.getAttribute("tabindex") !== "-1");
-}
-//#endregion
-//#region src/clamp.ts
-var m = (e, t, n) => Math.min(Math.max(e, t), n), h = 50, g = (e, t = {}) => {
-	let { host: n, target: r, start: i, move: a, end: o } = t, s = null, c = ({ startX: e, startY: t, samples: n }) => {
+}, r = 50, i = (e, t = {}) => {
+	let { signal: n, host: i, target: a, start: o, move: s, end: c } = t, l = null, u = ({ startX: e, startY: t, samples: n }) => {
 		let r = n[0], i = n[n.length - 1], a = i.time - r.time, o = {
 			dx: i.x - e,
 			dy: i.y - t,
@@ -128,68 +68,59 @@ var m = (e, t, n) => Math.min(Math.max(e, t), n), h = 50, g = (e, t = {}) => {
 			vx: (i.x - r.x) / a,
 			vy: (i.y - r.y) / a
 		};
-	}, l = ({ samples: e }, { clientX: t, clientY: n, timeStamp: r }) => {
-		let i = r - h;
+	}, d = ({ samples: e }, { clientX: t, clientY: n, timeStamp: i }) => {
+		let a = i - r;
 		for (e.push({
 			x: t,
 			y: n,
-			time: r
-		}); e.length > 1 && e[0].time < i;) e.shift();
-	}, u = (e) => {
-		let { pointerId: t, $target: r } = e;
-		s = null, n?.removeAttribute("dragging"), r.hasPointerCapture(t) && r.releasePointerCapture(t);
-	}, d = (e) => {
-		let { button: t, pointerId: a, clientX: o, clientY: c, timeStamp: l } = e;
-		if (s || t !== 0) return;
-		let d = r ? r(e) : e.currentTarget;
-		if (!d) return;
-		let f = {
-			pointerId: a,
-			$target: d,
-			startX: o,
-			startY: c,
+			time: i
+		}); e.length > 1 && e[0].time < a;) e.shift();
+	}, f = (e) => {
+		let { pointerId: t, $target: n } = e;
+		l = null, i?.removeAttribute("dragging"), n.hasPointerCapture(t) && n.releasePointerCapture(t);
+	}, p = (e) => {
+		let { button: t, pointerId: n, clientX: r, clientY: s, timeStamp: c } = e;
+		if (l || t !== 0) return;
+		let u = a ? a(e) : e.currentTarget;
+		if (!u) return;
+		let d = {
+			pointerId: n,
+			$target: u,
+			startX: r,
+			startY: s,
 			samples: [{
-				x: o,
-				y: c,
-				time: l
+				x: r,
+				y: s,
+				time: c
 			}]
 		};
-		s = f, n?.setAttribute("dragging", ""), d.setPointerCapture(a), i?.(e) === !1 && u(f);
-	}, f = (e) => {
-		let t = s;
-		t && e.pointerId === t.pointerId && (l(t, e), a?.(e, c(t)));
-	}, p = (e) => {
-		let t = s, { pointerId: n, type: r } = e;
+		l = d, i?.setAttribute("dragging", ""), u.setPointerCapture(n), o?.(e) === !1 && f(d);
+	}, m = (e) => {
+		let t = l;
+		t && e.pointerId === t.pointerId && (d(t, e), s?.(e, u(t)));
+	}, h = (e) => {
+		let t = l, { pointerId: n, type: r } = e;
 		if (!t || n !== t.pointerId) return;
 		let i = r !== "pointerup";
-		i || l(t, e);
+		i || d(t, e);
 		let a = {
-			...c(t),
+			...u(t),
 			canceled: i
 		};
-		u(t), o?.(e, a);
-	}, m = [
-		["pointerdown", d],
-		["pointermove", f],
-		["pointerup", p],
-		["pointercancel", p],
-		["lostpointercapture", p]
-	];
-	m.forEach(([t, n]) => {
-		e.addEventListener(t, n);
-	});
-	let g = () => {
-		s && u(s);
+		f(t), c?.(e, a);
+	}, g = [
+		["pointerdown", p],
+		["pointermove", m],
+		["pointerup", h],
+		["pointercancel", h],
+		["lostpointercapture", h]
+	], _ = () => {
+		l && f(l);
 	};
-	return {
-		cancel: g,
-		destroy: () => {
-			g(), m.forEach(([t, n]) => {
-				e.removeEventListener(t, n);
-			});
-		}
-	};
-}, _ = (e, t, n) => {
+	return g.forEach(([t, r]) => {
+		e.addEventListener(t, r, { signal: n });
+	}), n?.addEventListener("abort", _, { once: !0 }), { cancel: _ };
+}, a = (e, t, n) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
 	let r = t.length - 1, i = n === 0 ? r : n - 1, a = n === r ? 0 : n + 1, o = t[n].matches(":dir(rtl)"), s = {
 		ArrowUp: i,
@@ -200,6 +131,35 @@ var m = (e, t, n) => Math.min(Math.max(e, t), n), h = 50, g = (e, t = {}) => {
 		End: r
 	}[e.key];
 	if (s !== void 0) return e.preventDefault(), t[s].focus(), s;
+}, o = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), s = [
+	"summary",
+	"a[href]",
+	"button:enabled",
+	"[tabindex]:not([tabindex^=\"-\"])",
+	"input:not([type=hidden]):enabled",
+	"select:enabled",
+	"textarea:enabled",
+	"object",
+	"iframe",
+	"[contenteditable]"
+].join(","), c = (e) => e ? Array.from(e.querySelectorAll(s)).filter((e) => o(e) && e.getAttribute("tabindex") !== "-1") : [], l = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", u = (e, t) => {
+	if (e == null || e === "") return t;
+	let n = Number(e);
+	return Number.isFinite(n) ? n : t;
+}, d = (e, t, n) => Math.min(Math.max(e, t), n), f = (e, t) => {
+	let n = null, r = null, i = () => {
+		r && e(...r), n = null;
+	};
+	return (...e) => {
+		r = e, n ||= setTimeout(i, t);
+	};
+}, p = (e, t) => {
+	let n = null;
+	return (...r) => {
+		n && clearTimeout(n), n = setTimeout(() => {
+			n = null, e(...r);
+		}, t);
+	};
 };
 //#endregion
-export { e as EVENTS, m as clamp, d as debounce, c as disableScroll, n as dispatchBeforeEvent, t as dispatchEvent, l as enableScroll, _ as focusByKey, p as getFocusableElements, a as parseBoolean, r as parseList, i as parseNumber, u as throttle, g as trackDrag };
+export { e as EVENTS, i as bindDrag, d as clamp, p as debounce, n as dispatchBeforeEvent, t as dispatchEvent, a as focusByKey, c as getFocusableElements, l as parseBoolean, u as parseNumber, f as throttle };

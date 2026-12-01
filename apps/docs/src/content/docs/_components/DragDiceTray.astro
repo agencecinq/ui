@@ -43,7 +43,7 @@ const dice = [
     <section class="flex flex-col gap-3 rounded-2xl border border-default bg-elevated p-6 shadow">
       <div>
         <h3 class="text-lg font-semibold text-primary">Values</h3>
-        <p class="text-sm text-muted">What <code>trackDrag</code> reports for the current gesture.</p>
+        <p class="text-sm text-muted">What <code>bindDrag</code> reports for the current gesture.</p>
       </div>
       <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-sm">
         <dt class="text-muted">dx</dt>
@@ -64,7 +64,7 @@ const dice = [
 </div>
 
 <script>
-  import { trackDrag, type DragValues } from "@agencecinq/utils";
+  import { bindDrag, type DragValues } from "@agencecinq/utils";
 
   /** Below this distance in px, a press is a tap. */
   const TAP = 4;
@@ -220,7 +220,7 @@ const dice = [
     $dice.forEach(($die, index) => place($die, { x: 24 + index * 80, y: 24 }));
 
     // One listener on the tray: target() hands each press to the die it lands on.
-    trackDrag($tray, {
+    bindDrag($tray, {
       host: $tray,
       target: (event) => (event.target as Element).closest<HTMLElement>("[data-die]"),
       start: (event) => {
