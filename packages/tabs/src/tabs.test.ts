@@ -166,15 +166,14 @@ describe("keyboard", () => {
   });
 
   it("activates the focused tab after data-delay", async () => {
-    mount(markup.replace('data-hash="false"', 'data-hash="false" data-delay="20"'));
+    // Long enough for the key press to come back first, even on a busy machine
+    mount(markup.replace('data-hash="false"', 'data-hash="false" data-delay="400"'));
 
     await press($("fighter"), "ArrowRight");
 
     expect(selected("cleric")).toBe(false);
 
-    await wait(60);
-
-    expect(selected("cleric")).toBe(true);
+    await expect.poll(() => selected("cleric")).toBe(true);
     expect(selected("fighter")).toBe(false);
     expect($("cleric-panel").hidden).toBe(false);
     expect($("fighter-panel").hidden).toBe(true);
