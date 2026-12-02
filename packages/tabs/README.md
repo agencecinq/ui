@@ -27,7 +27,6 @@ pnpm add @agencecinq/tabs
   <div role="tablist" aria-label="Navigation">
     <button
       type="button"
-      class="is-active"
       role="tab"
       aria-selected="true"
       aria-controls="home-tab"
@@ -61,10 +60,10 @@ pnpm add @agencecinq/tabs
   <section tabindex="0" role="tabpanel" aria-labelledby="home" id="home-tab">
     ...
   </section>
-  <section tabindex="0" role="tabpanel" aria-labelledby="project" id="project-tab">
+  <section tabindex="0" role="tabpanel" aria-labelledby="project" id="project-tab" hidden>
     ...
   </section>
-  <section tabindex="0" role="tabpanel" aria-labelledby="contact" id="contact-tab">
+  <section tabindex="0" role="tabpanel" aria-labelledby="contact" id="contact-tab" hidden>
     ...
   </section>
 </cinq-tabs>
@@ -94,8 +93,19 @@ No manual `init()` call required.
 | `aria-labelledby` | **Yes** | On each tabpanel, referencing the tab `id`. |
 | `data-deletable` | Optional | On a tab trigger. Enables Delete / Backspace removal. |
 
-Use `class="is-active"` on the initially selected tab and panel for styling.
-The component reads `aria-selected` to determine the active tab on load.
+The component reads `aria-selected` to determine the active tab on load, then
+keeps `aria-selected`, `tabindex` and the `hidden` of the panels up to date.
+Style the state with them:
+
+```css
+[role="tab"][aria-selected="true"] {
+  /* The selected tab */
+}
+
+[role="tabpanel"][hidden] {
+  display: none;
+}
+```
 
 ### Options
 
@@ -103,7 +113,7 @@ Configured via data attributes on `<cinq-tabs>`:
 
 | Attribute | Type | Default | Description |
 | --------- | ---- | ------- | ----------- |
-| `data-hash` | boolean | `true` | Sync the active tab id to `location.hash` on activation. |
+| `data-hash` | boolean | `false` | Sync the active tab id to `location.hash` on activation, and select the tab it names on load. |
 | `data-delay` | number (ms) | `0` | When `> 0`, the tab focused with the arrow, Home or End keys activates after the delay. `0` is manual activation. |
 
 ### Keyboard
@@ -123,15 +133,21 @@ Keys pressed with Alt, Ctrl or Meta are left to the browser.
 
 ### Programmatic API
 
+| Member | Description |
+| ------ | ----------- |
+| `activate($tab)` | Activates `$tab` as a click does, without moving the focus. Returns `false` when it is already selected or `tabs:before-activate` is canceled. |
+| `$tabList` | The `[role="tablist"]` element. |
+| `$tabs` | The tabs of the tablist, in order, read from the markup on each call. |
+| `init()` / `destroy()` | Bind and remove the listeners. `destroy()` leaves the markup as it is. |
+
+The component reads the markup on each interaction: tabs and panels added or
+removed later need no `destroy()` and `init()`.
+
 ```js
 const $tabs = document.querySelector("cinq-tabs");
 
-$tabs.destroy();
-// mutate tablist / panels...
-$tabs.init();
+$tabs.activate(document.getElementById("project"));
 ```
-
-Call `destroy()` before mutating light DOM, then `init()` to re-bind.
 
 ## Events
 
@@ -142,7 +158,7 @@ constants from `@agencecinq/utils`:
 | Event | Constant | Cancelable | Detail | Description |
 | ----- | -------- | ---------- | ------ | ----------- |
 | `tabs:before-activate` | `TABS_BEFORE_ACTIVATE` | Yes | `{ index, controls, element }` | Fired before activation. Cancel to abort. |
-| `tabs:activate` | `TABS_ACTIVATE` | No | `{ controls, element }` | Fired when the tab is activated. |
+| `tabs:activate` | `TABS_ACTIVATE` | No | `{ controls, element }` | Fired once the tab is selected and its panel shows. |
 | `tabs:delete` | `TABS_DELETE` | No | `{ controls, element }` | Fired when a deletable tab is removed. |
 
 ```js
@@ -150,11 +166,20 @@ import { EVENTS } from "@agencecinq/utils";
 
 const $tabs = document.querySelector("cinq-tabs");
 
+const loaded = new Set();
+
 $tabs.addEventListener(EVENTS.TABS_BEFORE_ACTIVATE, (event) => {
+  const { controls, element } = event.detail;
+
+  if (loaded.has(controls)) {
+    return;
+  }
+
   event.preventDefault();
 
-  void fetchData(event.detail.controls).then(() => {
-    $tabs.tabs[event.detail.index].toggle();
+  void fetchData(controls).then(() => {
+    loaded.add(controls);
+    $tabs.activate(element);
   });
 });
 
@@ -164,6 +189,32 @@ $tabs.addEventListener(EVENTS.TABS_ACTIVATE, ({ detail }) => {
 ```
 
 ## Migration
+
+### From 12.x to 13.0
+
+The markup is the only state: the component reads `aria-selected`,
+`aria-controls` and the panels on each interaction, and keeps no copy of them.
+
+1. **Style with ARIA and `hidden`, not `is-active`.** The tabs and panels no
+   longer get the `is-active` class. Use `[role="tab"][aria-selected="true"]`
+   for the selected tab and `[role="tabpanel"]:not([hidden])` for the shown
+   panel, and remove `class="is-active"` from the markup.
+2. **Replace `$tabs.tabs[index].toggle()`** with `$tabs.activate($tab)`, which
+   takes the tab element. It does not move the focus: call `$tab.focus()`
+   first if you need it. The `tabs`, `tabPanels`, `current`, `href`, `hash` and
+   `delay` fields, and the `deactivateTabs()`, `deactivateTabPanels()`,
+   `delete()`, `initEvents()` and `handleKeydown()` methods are gone. Read the
+   tabs from `$tabs` and the options from `data-hash` and `data-delay`.
+3. **Read the new state in `tabs:activate`.** It fired before the tab was
+   selected. It now fires once the tab is selected and its panel shows.
+4. **Expect `destroy()` to leave the markup as it is.** It removed `tabindex`,
+   `aria-selected` and `hidden`, so `init()` after it showed the first tab. The
+   selected tab now stays selected.
+5. **Drop `destroy()` and `init()` around adding or removing a tab.** They still
+   work, but are no longer needed.
+6. **Expect `data-delay` to wait for the last key.** It counted from the first
+   key. Each arrow, Home or End key now restarts the wait, so the tab activates
+   once the focus has stayed on it for the delay.
 
 ### From 11.x to 12.0
 
