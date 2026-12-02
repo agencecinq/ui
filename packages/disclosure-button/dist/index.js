@@ -1,8 +1,9 @@
-import { EVENTS as e, dispatchEvent as t } from "@agencecinq/utils";
+import { EVENTS as e, bindUntilFound as t, dispatchEvent as n, setExpanded as r } from "@agencecinq/utils";
 //#region src/disclosure-button.ts
-var { DISCLOSURE_BUTTON_OPEN: n, DISCLOSURE_BUTTON_CLOSE: r } = e, i = class extends HTMLElement {
+var { DISCLOSURE_BUTTON_OPEN: i, DISCLOSURE_BUTTON_CLOSE: a } = e, o = class extends HTMLElement {
 	$button = null;
 	elements = [];
+	#e = null;
 	connectedCallback() {
 		this.init();
 	}
@@ -11,37 +12,38 @@ var { DISCLOSURE_BUTTON_OPEN: n, DISCLOSURE_BUTTON_CLOSE: r } = e, i = class ext
 	}
 	init() {
 		if (this.$button = this.querySelector("button"), !this.$button) throw Error("DisclosureButton: button element not found");
-		this.elements = this.$button.ariaControlsElements ?? [], this.$button.addEventListener("click", this.#t);
+		this.elements = this.$button.ariaControlsElements ?? [], this.#e = new AbortController();
+		let { signal: e } = this.#e;
+		this.$button.addEventListener("click", this.#n, { signal: e }), t(this.$button, {
+			signal: e,
+			reveal: () => this.open()
+		});
 	}
 	get expanded() {
 		return this.$button?.getAttribute("aria-expanded") === "true";
 	}
-	get #e() {
+	get #t() {
 		return this.elements.filter((e) => !e.hidden);
 	}
 	toggle() {
-		return this.$button ? this.#e.length > 0 ? t(this.$button, r, this.#n(!1)) ? (this.close(!1), !0) : !1 : t(this.$button, n, this.#n(!0)) ? (this.open(!1), !0) : !1 : !1;
+		return this.$button ? this.#t.length > 0 ? n(this.$button, a, this.#r(!1)) ? (this.close(!1), !0) : !1 : n(this.$button, i, this.#r(!0)) ? (this.open(!1), !0) : !1 : !1;
 	}
 	close(e = !0) {
-		this.$button && (e && this.#e.length > 0 && !t(this.$button, r, this.#n(!1)) || (this.elements.forEach((e) => {
-			e.hidden = !0;
-		}), this.update()));
+		this.$button && (e && this.#t.length > 0 && !n(this.$button, a, this.#r(!1)) || r(this.$button, !1));
 	}
 	open(e = !0) {
-		this.$button && (!e || this.#e.length === this.elements.length || t(this.$button, n, this.#n(!0))) && (this.elements.forEach((e) => {
-			e.hidden = !1;
-		}), this.update());
+		this.$button && (!e || this.#t.length === this.elements.length || n(this.$button, i, this.#r(!0))) && r(this.$button, !0);
 	}
 	update() {
-		this.$button && this.$button.setAttribute("aria-expanded", this.#e.length > 0 ? "true" : "false");
+		this.$button && this.$button.setAttribute("aria-expanded", this.#t.length > 0 ? "true" : "false");
 	}
 	destroy() {
-		this.$button && this.$button.removeEventListener("click", this.#t);
+		this.#e?.abort(), this.#e = null;
 	}
-	#t = () => {
+	#n = () => {
 		this.toggle();
 	};
-	#n(e) {
+	#r(e) {
 		return {
 			ids: this.elements.map((e) => e.id),
 			elements: this.elements,
@@ -50,6 +52,6 @@ var { DISCLOSURE_BUTTON_OPEN: n, DISCLOSURE_BUTTON_CLOSE: r } = e, i = class ext
 		};
 	}
 };
-customElements.get("cinq-disclosure-button") || customElements.define("cinq-disclosure-button", i);
+customElements.get("cinq-disclosure-button") || customElements.define("cinq-disclosure-button", o);
 //#endregion
-export { i as DisclosureButton };
+export { o as DisclosureButton };

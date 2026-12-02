@@ -62,17 +62,18 @@ document, referenced by `aria-controls`. They are resolved at connect time via
 | Inner `<button>` | **Yes** | Focusable trigger inside `<cinq-disclosure-button>`. |
 | `aria-expanded` | **Yes** | Current disclosure state on the trigger. |
 | `aria-controls` | **Yes** | Space-separated ID(s) of the controlled region(s). |
-| `hidden` | **Yes** | On each controlled region when collapsed. |
+| `hidden` | **Yes** | On each controlled region when collapsed, or `hidden="until-found"` to keep it searchable. |
 
 The component toggles the native `hidden` attribute. Layout is yours. For example:
 
 ```css
-.foo[hidden] {
-  display: none;
-}
-
 .foo {
   display: flex;
+}
+
+/* Keeps hidden="until-found" searchable */
+.foo[hidden]:not([hidden="until-found"]) {
+  display: none;
 }
 ```
 
@@ -172,6 +173,22 @@ $host.addEventListener(EVENTS.DISCLOSURE_BUTTON_OPEN, (event) => {
 | `$button` | The trigger that started the action. |
 | `open` | Intended state (`true` / `false`). Use this rather than reading `hidden` yet (events fire before the DOM mutates). |
 
+## Find in page
+
+Write `hidden="until-found"` on a collapsed region and its content stays
+searchable. When find in page or a link to a fragment reveals it, the component
+opens through `disclosure-button:open`, and the region gets `until-found` back when
+it closes. The browser shows the region whatever a listener does: canceling the
+event there still sets `aria-expanded="true"`, to match the page.
+
+```html
+<div id="details-1" hidden="until-found">...</div>
+```
+
+`hidden="until-found"` needs Chrome 102, Firefox 139 and Safari 26.2, and acts as
+`hidden` elsewhere. A stylesheet that sets `[hidden] { display: none }` keeps the
+content out of the search: restore `display` for `[hidden="until-found"]`.
+
 ## Keyboard & focus
 
 The trigger must be a native `<button type="button">`. Enter and Space activate it
@@ -184,8 +201,10 @@ through the browser. The component listens for `click`.
 
 Focus stays on the trigger when opening or closing, matching the
 [APG disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
-Once open, users can tab into focusable content inside the region. While
-collapsed, `hidden` keeps that content out of the tab order and accessibility tree.
+Once open, users can tab into focusable content inside the region. Closing a
+region that holds the focus, with `close()` for instance, gives the focus back to
+the trigger. While collapsed, `hidden` keeps that content out of the tab order and
+accessibility tree.
 
 ## Patterns
 
@@ -347,7 +366,7 @@ $host.open(false);
 $host.close(false);
 ```
 
-The DOM still updates (`hidden`, `aria-expanded` via `update()` inside `open`/`close`).
+The DOM still updates: `hidden` on the regions and `aria-expanded` on the button.
 
 ### Confirm before close
 

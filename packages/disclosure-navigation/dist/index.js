@@ -1,32 +1,31 @@
-import { focusByKey as e } from "@agencecinq/utils";
+import { bindUntilFound as e, focusByKey as t, setExpanded as n } from "@agencecinq/utils";
 //#region src/utils.ts
-var t = (e) => e === "open" ? "closed" : "open", n = /* @__PURE__ */ new WeakMap(), r = (e, n, r) => {
+var r = (e) => e === "open" ? "closed" : "open", i = /* @__PURE__ */ new WeakMap(), a = (e, t, n) => {
 	let i = new ToggleEvent("beforetoggle", {
-		cancelable: n === "open",
-		oldState: t(n),
-		newState: n,
-		source: r
+		cancelable: t === "open",
+		oldState: r(t),
+		newState: t,
+		source: n
 	});
 	return e.dispatchEvent(i);
-}, i = (e, r, i) => {
-	let a = n.get(e), o = a?.oldState ?? t(r);
+}, o = (e, t, n) => {
+	let a = i.get(e), o = a?.oldState ?? r(t);
 	clearTimeout(a?.timeout);
 	let s = setTimeout(() => {
-		let t = new ToggleEvent("toggle", {
+		let r = new ToggleEvent("toggle", {
 			oldState: o,
-			newState: r,
-			source: i
+			newState: t,
+			source: n
 		});
-		n.delete(e), e.dispatchEvent(t);
+		i.delete(e), e.dispatchEvent(r);
 	});
-	n.set(e, {
+	i.set(e, {
 		oldState: o,
 		timeout: s
 	});
-}, a = "button[aria-expanded][aria-controls]", o = `a[href], ${a}`, s = "a[href], button:enabled, [tabindex]:not([tabindex^=\"-\"])", c = (e) => e.ariaExpanded === "true", l = (e) => e.ariaControlsElements ?? [], u = (e, t) => l(e).some((e) => e.contains(t)), d = (e, t) => t !== null && (e.contains(t) || u(e, t)), f = (e, t) => l(e).every((n) => r(n, t, e)), p = class extends HTMLElement {
+}, s = "button[aria-expanded][aria-controls]", c = `a[href], ${s}`, l = "a[href], button:enabled, [tabindex]:not([tabindex^=\"-\"])", u = (e) => e.ariaExpanded === "true", d = (e) => e.ariaControlsElements ?? [], f = (e, t) => d(e).some((e) => e.contains(t)), p = (e, t) => t !== null && (e.contains(t) || f(e, t)), m = (e, t) => d(e).every((n) => a(n, t, e)), h = class extends HTMLElement {
 	#e = null;
-	#t = /* @__PURE__ */ new WeakMap();
-	#n = null;
+	#t = null;
 	connectedCallback() {
 		this.init();
 	}
@@ -35,88 +34,85 @@ var t = (e) => e === "open" ? "closed" : "open", n = /* @__PURE__ */ new WeakMap
 	}
 	init() {
 		this.#e = new AbortController();
-		let { signal: e } = this.#e;
-		this.addEventListener("click", this.#u, { signal: e }), this.addEventListener("keydown", this.#g, { signal: e }), this.addEventListener("focusout", this.#p, { signal: e }), this.addEventListener("beforematch", this.#m, { signal: e }), this.addEventListener("pointerover", this.#d, { signal: e }), this.addEventListener("pointerout", this.#f, { signal: e }), document.addEventListener("keydown", this.#h, { signal: e });
+		let { signal: t } = this.#e;
+		this.addEventListener("click", this.#l, { signal: t }), this.addEventListener("keydown", this.#m, { signal: t }), this.addEventListener("focusout", this.#f, { signal: t }), this.addEventListener("pointerover", this.#u, { signal: t }), this.addEventListener("pointerout", this.#d, { signal: t }), document.addEventListener("keydown", this.#p, { signal: t }), this.#n.forEach((n) => e(n, {
+			signal: t,
+			reveal: () => this.open(n)
+		}));
 	}
 	destroy() {
-		this.#e?.abort(), this.#n = null;
+		this.#e?.abort(), this.#t = null;
 	}
 	open(e) {
-		if (c(e) || !f(e, "open")) return;
-		let t = this.#i.filter((t) => !u(t, e) && !u(e, t));
-		this.#s(t), this.#c(e, !0);
+		if (u(e) || !m(e, "open")) return;
+		let t = this.#r.filter((t) => !f(t, e) && !f(e, t));
+		this.#o(t), this.#s(e, !0);
 	}
 	close(e) {
-		let t = e ? this.#i.filter((t) => t === e || u(e, t)) : this.#i;
-		this.#s(t);
+		let t = e ? this.#r.filter((t) => t === e || f(e, t)) : this.#r;
+		this.#o(t);
 	}
 	toggle(e) {
-		return c(e) ? this.close(e) : this.open(e);
+		return u(e) ? this.close(e) : this.open(e);
+	}
+	get #n() {
+		return [...this.querySelectorAll(s)];
 	}
 	get #r() {
-		return [...this.querySelectorAll(a)];
+		return this.#n.filter(u);
 	}
-	get #i() {
-		return this.#r.filter(c);
-	}
-	#a(e, t, n = this.#r) {
-		let r = n.flatMap(l).filter((t) => e.some((e) => e !== t && e.contains(t)));
+	#i(e, t, n = this.#n) {
+		let r = n.flatMap(d).filter((t) => e.some((e) => e !== t && e.contains(t)));
 		return e.flatMap((e) => [...e.querySelectorAll(t)]).filter((e) => !r.some((t) => t.contains(e)));
 	}
+	#a(e) {
+		let t = this.#n.filter((e) => !u(e));
+		return this.#i(d(e), l, t);
+	}
 	#o(e) {
-		let t = this.#r.filter((e) => !c(e));
-		return this.#a(l(e), s, t);
-	}
-	#s(e) {
 		e.toReversed().forEach((e) => {
-			f(e, "closed"), this.#c(e, !1);
+			m(e, "closed"), this.#s(e, !1);
 		});
 	}
-	#c(e, t) {
-		let n = t ? "open" : "closed";
-		e.ariaExpanded = t.toString(), !t && e === this.#n && (this.#n = null), l(e).forEach((r) => {
-			i(r, n, e), t ? (this.#t.set(r, r.hidden || !0), r.hidden = !1) : (r.matches(":focus-within") && e.focus(), r.hidden = this.#t.get(r) ?? !0);
-		});
+	#s(e, t) {
+		let r = t ? "open" : "closed";
+		!t && e === this.#t && (this.#t = null), d(e).forEach((t) => o(t, r, e)), n(e, t);
 	}
-	#l(e) {
+	#c(e) {
 		return e.pointerType === "mouse" && this.hasAttribute("data-hover");
 	}
-	#u = (e) => {
-		let t = e.target.closest(a);
+	#l = (e) => {
+		let t = e.target.closest(s);
 		if (!t || !this.contains(t)) return;
-		let n = t === this.#n;
-		this.#n = null, n || this.toggle(t);
+		let n = t === this.#t;
+		this.#t = null, n || this.toggle(t);
+	};
+	#u = (e) => {
+		let t = e.target.closest(s), n = e.relatedTarget;
+		this.#c(e) && t && this.contains(t) && !u(t) && !p(t, n) && (this.open(t), u(t) && (this.#t = t));
 	};
 	#d = (e) => {
-		let t = e.target.closest(a), n = e.relatedTarget;
-		this.#l(e) && t && this.contains(t) && !c(t) && !d(t, n) && (this.open(t), c(t) && (this.#n = t));
+		if (!this.#c(e)) return;
+		let t = e.target, n = e.relatedTarget;
+		this.#r.filter((e) => p(e, t) && !p(e, n)).forEach((e) => this.close(e));
 	};
 	#f = (e) => {
-		if (!this.#l(e)) return;
-		let t = e.target, n = e.relatedTarget;
-		this.#i.filter((e) => d(e, t) && !d(e, n)).forEach((e) => this.close(e));
-	};
-	#p = (e) => {
 		this.contains(e.relatedTarget) || this.matches(":active") || this.close();
 	};
-	#m = (e) => {
-		let t = e.target, n = this.#r.find((e) => l(e).includes(t));
-		n && (this.open(n), t.hidden = "until-found");
-	};
-	#h = (e) => {
-		if (e.key !== "Escape" || e.defaultPrevented || !this.#i.length) return;
+	#p = (e) => {
+		if (e.key !== "Escape" || e.defaultPrevented || !this.#r.length) return;
 		let t = e.target;
-		return this.contains(t) ? (e.preventDefault(), this.close(this.#i.findLast((e) => u(e, t)))) : this.close();
+		return this.contains(t) ? (e.preventDefault(), this.close(this.#r.findLast((e) => f(e, t)))) : this.close();
 	};
-	#g = (t) => {
+	#m = (e) => {
 		if (this.dataset.arrowKeys === "false") return;
-		let n = t.target, r = this.#i.filter((e) => u(e, n)), i = r.find((e) => !r.some((t) => u(t, e))), a = i ? this.#o(i) : this.#a([this], o), s = a.indexOf(n);
-		if (s !== -1) {
-			if (!i && t.key === "ArrowDown" && n instanceof HTMLButtonElement && c(n)) return t.preventDefault(), this.#o(n)[0]?.focus();
-			e(t, a, s);
+		let n = e.target, r = this.#r.filter((e) => f(e, n)), i = r.find((e) => !r.some((t) => f(t, e))), a = i ? this.#a(i) : this.#i([this], c), o = a.indexOf(n);
+		if (o !== -1) {
+			if (!i && e.key === "ArrowDown" && n instanceof HTMLButtonElement && u(n)) return e.preventDefault(), this.#a(n)[0]?.focus();
+			t(e, a, o);
 		}
 	};
 };
-customElements.get("cinq-disclosure-navigation") || customElements.define("cinq-disclosure-navigation", p);
+customElements.get("cinq-disclosure-navigation") || customElements.define("cinq-disclosure-navigation", h);
 //#endregion
-export { p as DisclosureNavigation };
+export { h as DisclosureNavigation };

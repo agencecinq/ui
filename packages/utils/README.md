@@ -15,9 +15,9 @@ The name of an export tells what it returns and how long it acts.
 
 | Form | Role | Exports |
 | ---- | ---- | ------- |
-| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus` |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus`, `bindUntilFound` |
 | `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
-| verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements` |
+| verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements`, `setExpanded` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
 | common name | Computes a value or wraps a function. | `clamp`, `throttle`, `debounce` |
 
@@ -245,6 +245,64 @@ When the tab stop must follow something other than the focus, as the selected
 tab of a [tablist](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with manual
 activation, use `focusByKey()` and set the `tabindex` yourself. Type:
 `RovingFocusOptions`.
+
+### `bindUntilFound($button, options)`
+
+Opens a disclosure when the
+browser reveals an element its button controls in `hidden="until-found"`,
+through find in page or a link to a fragment. The browser fires `beforematch` at
+the element, `reveal` opens the disclosure its own way, with its events and the
+siblings it closes, then the browser shows the element.
+
+```js
+import { bindUntilFound, setExpanded } from "@agencecinq/utils";
+
+const controller = new AbortController();
+
+bindUntilFound($button, {
+  signal: controller.signal,
+  reveal: () => setExpanded($button, true),
+});
+```
+
+The browser shows the element whatever `reveal` does. When `reveal` leaves the
+button collapsed, as a canceled before-event does, `bindUntilFound` still sets
+`aria-expanded="true"` to match the page. Nested elements in until-found each
+get their own `beforematch`, innermost first. `hidden="until-found"` needs
+Chrome 102, Firefox 139 and Safari 26.2, and acts as `hidden` elsewhere. Type:
+`UntilFoundOptions`.
+
+## Disclosure
+
+### `setExpanded($button, expanded)`
+
+Shows or hides the elements a disclosure button
+controls, the ones its `aria-controls` references, and sets its `aria-expanded`
+to match, as the
+[disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) of
+the APG asks.
+
+```html
+<button type="button" aria-expanded="false" aria-controls="bestiary">Bestiary</button>
+<div id="bestiary" hidden="until-found">...</div>
+```
+
+```js
+import { setExpanded } from "@agencecinq/utils";
+
+$button.addEventListener("click", () => {
+  setExpanded($button, $button.ariaExpanded !== "true");
+});
+```
+
+- **`until-found`**: hiding gives an element back the `hidden` value it had
+  before it showed, so `hidden="until-found"` in the markup stays findable. An
+  element already hidden keeps its own value.
+- **Focus**: hiding the element that holds the focus would send the focus to the
+  body, so the focus moves back to the button first.
+
+Pair it with [`bindUntilFound()`](#binduntilfoundbutton-options) to open the disclosure when find
+in page reaches its content.
 
 ## Focus
 

@@ -1,10 +1,10 @@
-import { EVENTS as e, dispatchEvent as t, focusByKey as n, parseBoolean as r } from "@agencecinq/utils";
+import { EVENTS as e, bindUntilFound as t, dispatchEvent as n, focusByKey as r, parseBoolean as i, setExpanded as a } from "@agencecinq/utils";
 //#region src/utils.ts
-var i = (e) => {
+var o = (e) => {
 	e.classList.remove("is-active");
-}, a = (e) => {
+}, s = (e) => {
 	e.classList.add("is-active");
-}, o = () => decodeURIComponent(document.location.hash.replace(/^#\/?/, "")), s = class {
+}, c = () => decodeURIComponent(document.location.hash.replace(/^#\/?/, "")), l = class {
 	el;
 	$body = null;
 	$button = null;
@@ -14,32 +14,38 @@ var i = (e) => {
 	isOpen = !1;
 	height = 0;
 	transitionDuration = 0;
-	#e = 0;
+	#e = null;
 	#t = 0;
+	#n = 0;
 	constructor(e, t) {
 		this.el = e, this.index = t;
 	}
 	init() {
 		if (this.$button = this.el.querySelector("[data-header]") || this.el.querySelector("button"), !this.$button) throw Error("Accordion panel: header button not found");
 		if (this.$body = (this.$button.ariaControlsElements ?? [])[0] ?? null, !this.$body) throw Error("Accordion panel: aria-controls target not found");
-		this.$inner = this.$body.querySelector("[data-inner]") || this.$body.firstElementChild, this.isDeselectable = r(this.el.getAttribute("data-deselectable")), this.isOpen = this.$button.getAttribute("aria-expanded") === "true", this.#o(), this.$button.addEventListener("click", this.#r), this.$button.addEventListener("focus", this.#i), this.$button.addEventListener("blur", this.#a), window.addEventListener("resize", this.#o);
+		this.$inner = this.$body.querySelector("[data-inner]") || this.$body.firstElementChild, this.isDeselectable = i(this.el.getAttribute("data-deselectable")), this.isOpen = this.$button.getAttribute("aria-expanded") === "true", this.isOpen || a(this.$button, !1), this.#s(), this.#e = new AbortController();
+		let { signal: e } = this.#e;
+		this.$button.addEventListener("click", this.#i, { signal: e }), this.$button.addEventListener("focus", this.#a, { signal: e }), this.$button.addEventListener("blur", this.#o, { signal: e }), window.addEventListener("resize", this.#s, { signal: e }), t(this.$button, {
+			signal: e,
+			reveal: () => this.openPanel() || this.openPanel(!1)
+		});
 	}
 	get open() {
 		return this.$button?.getAttribute("aria-expanded") === "true";
 	}
-	openPanel(n = !0) {
-		return !this.$button || !this.$body || this.open || n && !t(this.el, e.ACCORDION_OPEN, this.#s) ? !1 : (this.$button.setAttribute("aria-expanded", "true"), this.el.setAttribute("data-open", "true"), this.$body.removeAttribute("hidden"), this.#o(), this.$body.style.setProperty("max-height", "0"), this.#n(), this.#e = requestAnimationFrame(() => {
-			this.#e = 0, this.$body && (this.$body.style.setProperty("max-height", `${this.height}px`), this.#t = window.setTimeout(() => {
-				this.#t = 0, this.$body?.style.removeProperty("max-height");
+	openPanel(t = !0) {
+		return !this.$button || !this.$body || this.open || t && !n(this.el, e.ACCORDION_OPEN, this.#c) ? !1 : (a(this.$button, !0), this.el.setAttribute("data-open", "true"), this.#s(), this.$body.style.setProperty("max-height", "0"), this.#r(), this.#t = requestAnimationFrame(() => {
+			this.#t = 0, this.$body && (this.$body.style.setProperty("max-height", `${this.height}px`), this.#n = window.setTimeout(() => {
+				this.#n = 0, this.$body?.style.removeProperty("max-height");
 			}, this.transitionDuration));
-		}), a(this.el), this.isOpen = !0, !0);
+		}), s(this.el), this.isOpen = !0, !0);
 	}
-	close(n = !0) {
-		return !this.$button || !this.$body || !this.open || n && !t(this.el, e.ACCORDION_CLOSE, this.#s) ? !1 : (this.$button.setAttribute("aria-expanded", "false"), this.el.setAttribute("data-open", "false"), this.#o(), this.$body.style.setProperty("max-height", `${this.height}px`), this.#n(), this.#e = requestAnimationFrame(() => {
-			this.#e = 0, this.$body?.style.setProperty("max-height", "0");
-		}), this.#t = window.setTimeout(() => {
-			this.#t = 0, this.$body?.setAttribute("hidden", "");
-		}, this.transitionDuration), i(this.el), this.isOpen = !1, !0);
+	close(t = !0) {
+		return !this.$button || !this.$body || !this.open || t && !n(this.el, e.ACCORDION_CLOSE, this.#c) ? !1 : (this.$button.ariaExpanded = "false", this.el.setAttribute("data-open", "false"), this.#s(), this.$body.style.setProperty("max-height", `${this.height}px`), this.#r(), this.#t = requestAnimationFrame(() => {
+			this.#t = 0, this.$body?.style.setProperty("max-height", "0");
+		}), this.#n = window.setTimeout(() => {
+			this.#n = 0, this.$button && a(this.$button, !1);
+		}, this.transitionDuration), o(this.el), this.isOpen = !1, !0);
 	}
 	toggle() {
 		return !this.isDeselectable && this.open ? !1 : this.open ? this.close() : this.openPanel();
@@ -48,39 +54,38 @@ var i = (e) => {
 		this.$button?.focus();
 	}
 	destroy() {
-		this.#n(), this.$button?.removeEventListener("click", this.#r), this.$button?.removeEventListener("focus", this.#i), this.$button?.removeEventListener("blur", this.#a), window.removeEventListener("resize", this.#o), this.$body && (this.$body.style.removeProperty("max-height"), this.$body.style.removeProperty("overflow")), i(this.el), this.$body = null, this.$button = null, this.$inner = null;
+		this.#r(), this.#e?.abort(), this.#e = null, this.$body && (this.$body.style.removeProperty("max-height"), this.$body.style.removeProperty("overflow")), o(this.el), this.$body = null, this.$button = null, this.$inner = null;
 	}
-	#n() {
-		this.#e &&= (cancelAnimationFrame(this.#e), 0), this.#t &&= (clearTimeout(this.#t), 0);
+	#r() {
+		this.#t &&= (cancelAnimationFrame(this.#t), 0), this.#n &&= (clearTimeout(this.#n), 0);
 	}
-	#r = () => {
+	#i = () => {
 		this.toggle();
 	};
-	#i = () => {
+	#a = () => {
 		this.$button?.classList.add("focus");
 	};
-	#a = () => {
+	#o = () => {
 		this.$button?.classList.remove("focus");
 	};
-	#o = () => {
+	#s = () => {
 		if (!this.$body) return;
-		this.$body.removeAttribute("hidden"), this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0, this.$body.style.setProperty("overflow", "hidden");
 		let e = parseFloat(getComputedStyle(this.$body).transitionDuration);
-		this.transitionDuration = Number.isNaN(e) ? 0 : e * 1e3, this.open ? this.$body.style.removeProperty("max-height") : (this.$body.setAttribute("hidden", ""), this.$body.style.setProperty("max-height", "0"));
+		this.transitionDuration = Number.isNaN(e) ? 0 : e * 1e3, this.$body.style.setProperty("overflow", "hidden"), !this.$body.hidden && (this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0, this.open && this.$body.style.removeProperty("max-height"));
 	};
-	get #s() {
+	get #c() {
 		return {
 			el: this.el,
 			index: this.index
 		};
 	}
-}, c = {
+}, u = {
 	multiselectable: !1,
 	hash: !0
-}, l = class extends HTMLElement {
+}, d = class extends HTMLElement {
 	panels = [];
 	current = 0;
-	options = { ...c };
+	options = { ...u };
 	connectedCallback() {
 		this.init();
 	}
@@ -89,10 +94,10 @@ var i = (e) => {
 	}
 	init() {
 		this.options = {
-			multiselectable: r(this.getAttribute("data-multiselectable")),
-			hash: r(this.getAttribute("data-hash"), c.hash)
+			multiselectable: i(this.getAttribute("data-multiselectable")),
+			hash: i(this.getAttribute("data-hash"), u.hash)
 		}, this.panels = [...this.querySelectorAll("[data-panel]")].filter((e) => e.closest("cinq-accordion") === this).map((e, t) => {
-			let n = new s(e, t);
+			let n = new l(e, t);
 			return n.init(), n;
 		}), this.addEventListener(e.ACCORDION_OPEN, this.#e), this.addEventListener("keydown", this.#n), this.options.hash && (window.addEventListener("hashchange", this.#t), this.#t());
 	}
@@ -109,7 +114,7 @@ var i = (e) => {
 		}));
 	};
 	#t = () => {
-		let e = o();
+		let e = c();
 		e && this.panels.forEach((t, n) => {
 			t.$body && t.$body.id === e && (this.current = n, this.panels.forEach((e, t) => {
 				t !== n && e.close(!1);
@@ -117,10 +122,10 @@ var i = (e) => {
 		});
 	};
 	#n = (e) => {
-		let t = e.target, r = this.panels.flatMap(({ $button: e }) => e ? [e] : []), i = r.findIndex((e) => e.contains(t));
-		i < 0 || (this.current = n(e, r, i) ?? i);
+		let t = e.target, n = this.panels.flatMap(({ $button: e }) => e ? [e] : []), i = n.findIndex((e) => e.contains(t));
+		i < 0 || (this.current = r(e, n, i) ?? i);
 	};
 };
-customElements.get("cinq-accordion") || customElements.define("cinq-accordion", l);
+customElements.get("cinq-accordion") || customElements.define("cinq-accordion", d);
 //#endregion
-export { l as Accordion, s as Panel };
+export { d as Accordion, l as Panel };

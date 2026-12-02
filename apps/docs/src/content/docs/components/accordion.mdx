@@ -82,8 +82,24 @@ only.
 | `aria-controls` | **Yes** | ID of the controlled region. |
 | `role="region"` | **Yes** | On each panel body element. |
 | `aria-labelledby` | **Yes** | On each region, referencing the header `id`. |
-| `hidden` | **Yes** | On collapsed regions in their initial state. |
+| `hidden` | **Yes** | On collapsed regions in their initial state, or `hidden="until-found"` to keep them searchable. |
 | `[data-inner]` | Recommended | Inner wrapper used for height measurement. |
+
+## Find in page
+
+Write `hidden="until-found"` on a collapsed region and its content stays
+searchable. When find in page or a link to a fragment reveals it, the panel opens
+through `accordion:open`, and gets `until-found` back when it closes. The browser
+shows the region whatever a listener does: canceling `accordion:open` there still
+opens the panel, so the open panels in a single-open accordion stay open.
+
+```html
+<div id="class-body" role="region" aria-labelledby="class-header" hidden="until-found">
+```
+
+`hidden="until-found"` needs Chrome 102, Firefox 139 and Safari 26.2, and acts as
+`hidden` elsewhere. A stylesheet that sets `[hidden] { display: none }` keeps the
+content out of the search: restore `display` for `[hidden="until-found"]`.
 
 ## Options
 

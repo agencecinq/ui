@@ -1,4 +1,4 @@
-import { focusByKey } from "@agencecinq/utils";
+import { bindUntilFound, focusByKey, setExpanded } from "@agencecinq/utils";
 import type { State } from "./utils.js";
 import { dispatchBeforetoggle, queueToggle } from "./utils.js";
 
@@ -39,8 +39,6 @@ const beforetoggle = ($button: HTMLButtonElement, newState: State): boolean =>
  */
 export class DisclosureNavigation extends HTMLElement {
   #controller: AbortController | null = null;
-  /** The `hidden` value of each submenu before it opened, so `until-found` survives a close. */
-  #hidden = new WeakMap<HTMLElement, true | "until-found">();
   /** Opened by the mouse, while it stays open: the next click on it keeps it open. */
   #hovered: HTMLButtonElement | null = null;
 
@@ -61,10 +59,14 @@ export class DisclosureNavigation extends HTMLElement {
     this.addEventListener("click", this.#handleClick, { signal });
     this.addEventListener("keydown", this.#handleKeydown, { signal });
     this.addEventListener("focusout", this.#handleFocusout, { signal });
-    this.addEventListener("beforematch", this.#handleBeforematch, { signal });
     this.addEventListener("pointerover", this.#handlePointerover, { signal });
     this.addEventListener("pointerout", this.#handlePointerout, { signal });
     document.addEventListener("keydown", this.#handleEscape, { signal });
+
+    // Find in page or fragment navigation reveals a submenu in `hidden="until-found"`
+    this.#buttons.forEach(($button) =>
+      bindUntilFound($button, { signal, reveal: () => this.open($button) }),
+    );
   }
 
   /** Removes listeners. The markup stays in its current state. */
@@ -159,29 +161,15 @@ export class DisclosureNavigation extends HTMLElement {
   #expand($button: HTMLButtonElement, expanded: boolean): void {
     const newState = expanded ? "open" : "closed";
 
-    $button.ariaExpanded = expanded.toString();
-
     if (!expanded && $button === this.#hovered) {
       this.#hovered = null;
     }
 
-    controlledElements($button).forEach(($element) => {
-      queueToggle($element, newState, $button);
+    controlledElements($button).forEach(($element) =>
+      queueToggle($element, newState, $button),
+    );
 
-      if (expanded) {
-        this.#hidden.set($element, $element.hidden || true);
-        $element.hidden = false;
-
-        return;
-      }
-
-      // Hiding the focused element would send focus to the body
-      if ($element.matches(":focus-within")) {
-        $button.focus();
-      }
-
-      $element.hidden = this.#hidden.get($element) ?? true;
-    });
+    setExpanded($button, expanded);
   }
 
   /** With `data-hover`, a mouse opens the submenus: touch and pen keep the click. */
@@ -256,24 +244,6 @@ export class DisclosureNavigation extends HTMLElement {
     }
 
     this.close();
-  };
-
-  /** Find in page or fragment navigation reveals a submenu in `hidden="until-found"`. */
-  #handleBeforematch = (event: Event): void => {
-    const $target = event.target as HTMLElement;
-    const $button = this.#buttons.find(($button) =>
-      controlledElements($button).includes($target),
-    );
-
-    if (!$button) {
-      return;
-    }
-
-    this.open($button);
-
-    // The browser removes `hidden` after this event, and stops revealing the
-    // ancestors when it is already gone
-    $target.hidden = "until-found";
   };
 
   /**
