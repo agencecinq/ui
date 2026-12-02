@@ -1,5 +1,13 @@
 # @agencecinq/accordion
 
+## 4.2.2
+
+### Patch Changes
+
+- Updated dependencies [371a7a5]
+- Updated dependencies [5fb591d]
+  - @agencecinq/utils@12.0.0
+
 ## 4.2.1
 
 ### Patch Changes
