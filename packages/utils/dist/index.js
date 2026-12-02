@@ -55,8 +55,19 @@ var e = {
 		waitUntil: o
 	}, { bubbles: !1 });
 	return a = !1, s ? i.length === 0 || Promise.allSettled(i).then((e) => e.every((e) => e.status === "fulfilled")) : !1;
-}, r = 50, i = (e, t = {}) => {
-	let { signal: n, host: i, target: a, start: o, move: s, end: c } = t, l = null, u = ({ startX: e, startY: t, samples: n }) => {
+}, r = (e) => {
+	let t = null;
+	return (r, i, a) => {
+		if (t) return t;
+		let o = n(e, r, i);
+		if (o === !1) return Promise.resolve(!1);
+		let s = o === !0 ? a() : o.then((e) => e && a());
+		return typeof s == "boolean" ? Promise.resolve(s) : (t = s.finally(() => {
+			t = null;
+		}), t);
+	};
+}, i = 50, a = (e, t = {}) => {
+	let { signal: n, host: r, target: a, start: o, move: s, end: c } = t, l = null, u = ({ startX: e, startY: t, samples: n }) => {
 		let r = n[0], i = n[n.length - 1], a = i.time - r.time, o = {
 			dx: i.x - e,
 			dy: i.y - t,
@@ -68,33 +79,33 @@ var e = {
 			vx: (i.x - r.x) / a,
 			vy: (i.y - r.y) / a
 		};
-	}, d = ({ samples: e }, { clientX: t, clientY: n, timeStamp: i }) => {
-		let a = i - r;
+	}, d = ({ samples: e }, { clientX: t, clientY: n, timeStamp: r }) => {
+		let a = r - i;
 		for (e.push({
 			x: t,
 			y: n,
-			time: i
+			time: r
 		}); e.length > 1 && e[0].time < a;) e.shift();
 	}, f = (e) => {
 		let { pointerId: t, $target: n } = e;
-		l = null, i?.removeAttribute("dragging"), n.hasPointerCapture(t) && n.releasePointerCapture(t);
+		l = null, r?.removeAttribute("dragging"), n.hasPointerCapture(t) && n.releasePointerCapture(t);
 	}, p = (e) => {
-		let { button: t, pointerId: n, clientX: r, clientY: s, timeStamp: c } = e;
+		let { button: t, pointerId: n, clientX: i, clientY: s, timeStamp: c } = e;
 		if (l || t !== 0) return;
 		let u = a ? a(e) : e.currentTarget;
 		if (!u) return;
 		let d = {
 			pointerId: n,
 			$target: u,
-			startX: r,
+			startX: i,
 			startY: s,
 			samples: [{
-				x: r,
+				x: i,
 				y: s,
 				time: c
 			}]
 		};
-		l = d, i?.setAttribute("dragging", ""), u.setPointerCapture(n), o?.(e) === !1 && f(d);
+		l = d, r?.setAttribute("dragging", ""), u.setPointerCapture(n), o?.(e) === !1 && f(d);
 	}, m = (e) => {
 		let t = l;
 		t && e.pointerId === t.pointerId && (d(t, e), s?.(e, u(t)));
@@ -120,7 +131,17 @@ var e = {
 	return g.forEach(([t, r]) => {
 		e.addEventListener(t, r, { signal: n });
 	}), n?.addEventListener("abort", _, { once: !0 }), { cancel: _ };
-}, a = (e, t, n) => {
+}, o = (e, t) => {
+	let { signal: n, dismiss: r } = t;
+	e.addEventListener("cancel", (e) => {
+		e.cancelable && (e.preventDefault(), r());
+	}, { signal: n }), "closedBy" in HTMLDialogElement.prototype || e.addEventListener("click", (t) => {
+		let { target: n, clientX: i, clientY: a } = t;
+		if (!e.open || n !== e || e.getAttribute("closedby") !== "any") return;
+		let { top: o, right: s, bottom: c, left: l } = e.getBoundingClientRect();
+		i >= l && i <= s && a >= o && a <= c || r();
+	}, { signal: n });
+}, s = (e, t, n) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
 	let r = t.length - 1, i = n === 0 ? r : n - 1, a = n === r ? 0 : n + 1, o = t[n].matches(":dir(rtl)"), s = {
 		ArrowUp: i,
@@ -131,7 +152,7 @@ var e = {
 		End: r
 	}[e.key];
 	if (s !== void 0) return e.preventDefault(), t[s].focus(), s;
-}, o = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), s = [
+}, c = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), l = [
 	"summary",
 	"a[href]",
 	"button:enabled",
@@ -142,18 +163,18 @@ var e = {
 	"object",
 	"iframe",
 	"[contenteditable]"
-].join(","), c = (e) => e ? Array.from(e.querySelectorAll(s)).filter((e) => o(e) && e.getAttribute("tabindex") !== "-1") : [], l = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", u = (e, t) => {
+].join(","), u = (e) => e ? Array.from(e.querySelectorAll(l)).filter((e) => c(e) && e.getAttribute("tabindex") !== "-1") : [], d = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", f = (e, t) => {
 	if (e == null || e === "") return t;
 	let n = Number(e);
 	return Number.isFinite(n) ? n : t;
-}, d = (e, t, n) => Math.min(Math.max(e, t), n), f = (e, t) => {
+}, p = (e, t, n) => Math.min(Math.max(e, t), n), m = (e, t) => {
 	let n = null, r = null, i = () => {
 		r && e(...r), n = null;
 	};
 	return (...e) => {
 		r = e, n ||= setTimeout(i, t);
 	};
-}, p = (e, t) => {
+}, h = (e, t) => {
 	let n = null;
 	return (...r) => {
 		n && clearTimeout(n), n = setTimeout(() => {
@@ -162,4 +183,4 @@ var e = {
 	};
 };
 //#endregion
-export { e as EVENTS, i as bindDrag, d as clamp, p as debounce, n as dispatchBeforeEvent, t as dispatchEvent, a as focusByKey, c as getFocusableElements, l as parseBoolean, u as parseNumber, f as throttle };
+export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, p as clamp, r as createRequest, h as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, u as getFocusableElements, d as parseBoolean, f as parseNumber, m as throttle };

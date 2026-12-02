@@ -16,7 +16,8 @@ The name of an export tells what it returns and how long it acts.
 
 | Form | Role | Exports |
 | ---- | ---- | ------- |
-| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag` |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss` |
+| `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
 | verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
 | common name | Computes a value or wraps a function. | `clamp`, `throttle`, `debounce` |
@@ -97,6 +98,28 @@ if (typeof result === "boolean") {
 
 Types: `WaitUntil`, `BeforeEventDetail<T>`.
 
+### `createRequest(target)`
+
+Creates the request of a component that runs one action at a time behind a
+before-event: open, close, replace. Drawer, Modal and Sheet use it.
+
+```js
+import { EVENTS, createRequest } from "@agencecinq/utils";
+
+#request = createRequest(document.documentElement);
+
+close() {
+  return this.#request(EVENTS.MODAL_BEFORE_CLOSE, { modal: id }, () => this.#commit(false));
+}
+```
+
+`request(name, detail, commit)` dispatches the before-event on `target` with
+`dispatchBeforeEvent()`, then calls `commit` once the listeners let it proceed.
+It resolves to whether the action happened: `false` when a listener cancels, or
+when a deferred promise rejects. A call made while a deferred request runs
+joins it and gets the same promise, so a second click or Escape does not start
+a second action.
+
 ## Behaviors
 
 A behavior binds to an element and acts until its `signal` aborts, as an
@@ -146,6 +169,28 @@ The returned `cancel()` stops a running gesture without calling `end`, for
 instance when the component closes. Set `touch-action: none` on the element, or
 touch drags turn into page scroll. Types: `Drag`, `DragOptions`, `DragValues`,
 `DragEndValues`.
+
+### `bindDialogDismiss($dialog, options)`
+
+Routes the dismisses of a `<dialog>` through `dismiss`, so a component can run
+them through its own `close()` and its before-event:
+
+- Escape and the native light dismiss, which fire a cancelable `cancel`.
+- A click outside the dialog box with `closedby="any"`, in a browser that lacks
+  `closedby` (Safari before 27.3).
+
+```js
+import { bindDialogDismiss } from "@agencecinq/utils";
+
+bindDialogDismiss(this.$dialog, {
+  signal: this.#controller.signal,
+  dismiss: () => this.close(),
+});
+```
+
+A `cancel` that is no longer cancelable, as when Escape repeats without user
+activation, is the browser forcing the close: it is left to the browser.
+Type: `DialogDismissOptions`.
 
 ## Focus
 

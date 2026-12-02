@@ -1,16 +1,14 @@
 import {
   EVENTS,
-  dispatchBeforeEvent,
+  bindDialogDismiss,
   bindDrag,
+  createRequest,
   type Drag,
   type DragEndValues,
   type DragValues,
 } from "@agencecinq/utils";
 
 export type { BeforeCloseDetail, BeforeOpenDetail } from "./types.js";
-
-/** Safari lacks `closedby`: the sheet handles `closedby="any"` itself there. */
-const supportsClosedBy = "closedBy" in HTMLDialogElement.prototype;
 
 /** Pull distance in px past which a release dismisses. */
 const DISMISS_DISTANCE = 80;
@@ -31,12 +29,12 @@ export class Sheet extends HTMLElement {
   $dialog: HTMLDialogElement | null = null;
   $handle: HTMLElement | null = null;
 
-  /** Unbinds the pull on the handle and the pull on the buttons. */
+  /** Unbinds the commands, the dismisses and the pulls of the sheet. */
   #controller: AbortController | null = null;
   /** Pull on the handle to dismiss. */
   #drag: Drag | null = null;
   #ignoreCommandUntil = 0;
-  #pending: Promise<boolean> | null = null;
+  #request = createRequest(document.documentElement);
 
   /** `<dialog popover>`: a non-modal sheet, toggled by its buttons. */
   get #popover(): boolean {
@@ -90,20 +88,21 @@ export class Sheet extends HTMLElement {
       '[data-dom="drag-indicator"]',
     );
 
-    this.$dialog.addEventListener(
-      "command",
-      this.#handleCommand as EventListener,
-    );
-    this.$dialog.addEventListener("cancel", this.#handleCancel);
-    this.$dialog.addEventListener("toggle", this.#handleToggle as EventListener);
-
-    if (!supportsClosedBy) {
-      this.$dialog.addEventListener("click", this.#handleClick);
-    }
-
     this.#controller = new AbortController();
 
     const { signal } = this.#controller;
+
+    this.$dialog.addEventListener(
+      "command",
+      this.#handleCommand as EventListener,
+      { signal },
+    );
+    this.$dialog.addEventListener(
+      "toggle",
+      this.#handleToggle as EventListener,
+      { signal },
+    );
+    bindDialogDismiss(this.$dialog, { signal, dismiss: () => this.close() });
 
     if (this.$handle) {
       this.#drag = bindDrag(this.$handle, {
@@ -133,17 +132,6 @@ export class Sheet extends HTMLElement {
     if (!this.$dialog) {
       return;
     }
-
-    this.$dialog.removeEventListener(
-      "command",
-      this.#handleCommand as EventListener,
-    );
-    this.$dialog.removeEventListener("cancel", this.#handleCancel);
-    this.$dialog.removeEventListener(
-      "toggle",
-      this.#handleToggle as EventListener,
-    );
-    this.$dialog.removeEventListener("click", this.#handleClick);
 
     this.#commit(false);
   }
@@ -220,43 +208,11 @@ export class Sheet extends HTMLElement {
     this.show();
   };
 
-  /** Escape and light dismiss of a modal sheet: route through `close()` unless the browser forces the close. */
-  #handleCancel = (event: Event): void => {
-    if (!event.cancelable) {
-      return;
-    }
-
-    event.preventDefault();
-    this.close();
-  };
-
   /** Closed by any path, native ones included: drop the drag state. */
   #handleToggle = (event: ToggleEvent): void => {
     if (event.newState === "closed") {
       this.#drag?.cancel();
       this.#setDragOffset(0);
-    }
-  };
-
-  /** `closedby="any"` fallback: a click outside the dialog box closes it. */
-  #handleClick = (event: MouseEvent): void => {
-    const $dialog = this.$dialog;
-    const { target, clientX, clientY } = event;
-
-    if (
-      !$dialog ||
-      target !== $dialog ||
-      $dialog.getAttribute("closedby") !== "any"
-    ) {
-      return;
-    }
-
-    const { top, right, bottom, left } = $dialog.getBoundingClientRect();
-    const inside =
-      clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
-
-    if (!inside) {
-      this.close();
     }
   };
 
@@ -345,36 +301,6 @@ export class Sheet extends HTMLElement {
 
     $dialog.close(returnValue);
     return true;
-  }
-
-  /** Commits after the before-event; joins a request already in progress. */
-  #request(
-    name: string,
-    detail: object,
-    commit: () => boolean | Promise<boolean>,
-  ): Promise<boolean> {
-    if (this.#pending) {
-      return this.#pending;
-    }
-
-    const result = dispatchBeforeEvent(document.documentElement, name, detail);
-
-    if (result === false) {
-      return Promise.resolve(false);
-    }
-
-    const committed =
-      result === true ? commit() : result.then((proceed) => proceed && commit());
-
-    if (typeof committed === "boolean") {
-      return Promise.resolve(committed);
-    }
-
-    this.#pending = committed.finally(() => {
-      this.#pending = null;
-    });
-
-    return this.#pending;
   }
 
   /** The button that takes the pull: one that opens this closed sheet, or none. */
