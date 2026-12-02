@@ -1,5 +1,13 @@
 # @agencecinq/switch
 
+## 4.1.3
+
+### Patch Changes
+
+- Updated dependencies [371a7a5]
+- Updated dependencies [5fb591d]
+  - @agencecinq/utils@12.0.0
+
 ## 4.1.2
 
 ### Patch Changes

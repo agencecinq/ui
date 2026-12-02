@@ -1,5 +1,13 @@
 # @agencecinq/tabs
 
+## 12.0.3
+
+### Patch Changes
+
+- Updated dependencies [371a7a5]
+- Updated dependencies [5fb591d]
+  - @agencecinq/utils@12.0.0
+
 ## 12.0.2
 
 ### Patch Changes
