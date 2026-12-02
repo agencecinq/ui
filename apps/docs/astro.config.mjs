@@ -47,6 +47,7 @@ export default defineConfig({
           label: 'Reference',
           items: [
             { label: 'Utils', slug: 'reference/utils' },
+            { label: 'Events', slug: 'reference/events' },
             { label: 'Drag', slug: 'reference/drag' },
             { label: 'Store', slug: 'reference/store' },
           ],

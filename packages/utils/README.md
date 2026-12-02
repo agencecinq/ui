@@ -3,12 +3,11 @@
 
 # @agencecinq/utils
 
-> Shared event names and helpers for CINQ UI Web Components.
+> Behaviors and helpers for any element, with or without CINQ UI components.
 
-The contract between CINQ UI packages: event constants and their dispatch,
-behaviors, focus helpers and attribute parsers. Every component package depends
-on it and imports it rather than bundling it, so a page built with Vite or
-another bundler loads one copy.
+The behaviors, event helpers, focus helpers and attribute parsers CINQ UI
+components are built on. Each one works on any element: your own toolbar, your
+own dialog, your own drag.
 
 ## Naming
 
@@ -16,7 +15,7 @@ The name of an export tells what it returns and how long it acts.
 
 | Form | Role | Exports |
 | ---- | ---- | ------- |
-| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss` |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus` |
 | `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
 | verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
@@ -31,8 +30,7 @@ named after its export (`DispatchEventOptions`, `DragOptions`).
 pnpm add @agencecinq/utils
 ```
 
-A page without a bundler maps the package in its import map, next to the
-components:
+A page without a bundler maps the package in its import map:
 
 ```html
 <script type="importmap">
@@ -40,18 +38,10 @@ components:
 </script>
 ```
 
+When the page also loads CINQ UI components, they import the same package
+rather than bundling it, so it loads once.
+
 ## Events
-
-Custom events follow `{package}:{action}` in kebab-case. Use the `EVENTS`
-constants rather than string literals:
-
-```js
-import { EVENTS } from "@agencecinq/utils";
-
-document.querySelector("cinq-tabs").addEventListener(EVENTS.TABS_ACTIVATE, (event) => {
-  console.log(event.detail);
-});
-```
 
 ### `dispatchEvent(target, name, detail?, options?)`
 
@@ -59,9 +49,9 @@ Dispatches a typed `CustomEvent`. Defaults: `bubbles: true`,
 `cancelable: true`. Returns `false` when a listener called `preventDefault()`.
 
 ```js
-import { EVENTS, dispatchEvent } from "@agencecinq/utils";
+import { dispatchEvent } from "@agencecinq/utils";
 
-if (!dispatchEvent(host, EVENTS.ACCORDION_OPEN, { el, index })) {
+if (!dispatchEvent($door, "dungeon:open", { room: 3 })) {
   return; // canceled
 }
 ```
@@ -69,8 +59,7 @@ if (!dispatchEvent(host, EVENTS.ACCORDION_OPEN, { el, index })) {
 ### `dispatchBeforeEvent(target, name, detail)`
 
 Dispatches a cancelable, non-bubbling before-event whose `detail` gets a
-`waitUntil(promise)` method. Drawer, Modal and Sheet use it for their
-`before-open` / `before-close` events.
+`waitUntil(promise)` method, so the listeners can cancel or defer an action.
 
 - `preventDefault()` cancels the action.
 - `detail.waitUntil(promise)` defers it. Several listeners can defer the same
@@ -83,16 +72,16 @@ Returns a boolean when no listener deferred, so the caller can commit
 synchronously, otherwise a promise of whether the action may proceed.
 
 ```js
-import { EVENTS, dispatchBeforeEvent } from "@agencecinq/utils";
+import { dispatchBeforeEvent } from "@agencecinq/utils";
 
-const result = dispatchBeforeEvent(document.documentElement, EVENTS.DRAWER_BEFORE_OPEN, {
-  drawer: id,
+const result = dispatchBeforeEvent(document.documentElement, "inn:before-rest", {
+  inn: "Yawning Portal",
 });
 
 if (typeof result === "boolean") {
-  if (result) commit();
+  if (result) rest();
 } else {
-  result.then((proceed) => proceed && commit());
+  result.then((proceed) => proceed && rest());
 }
 ```
 
@@ -100,17 +89,21 @@ Types: `WaitUntil`, `BeforeEventDetail<T>`.
 
 ### `createRequest(target)`
 
-Creates the request of a component that runs one action at a time behind a
-before-event: open, close, replace. Drawer, Modal and Sheet use it.
+Creates a request that runs one action at a time behind a before-event: open,
+close, replace.
 
 ```js
-import { EVENTS, createRequest } from "@agencecinq/utils";
+import { createRequest } from "@agencecinq/utils";
 
-#request = createRequest(document.documentElement);
+const request = createRequest(document.documentElement);
 
-close() {
-  return this.#request(EVENTS.MODAL_BEFORE_CLOSE, { modal: id }, () => this.#commit(false));
-}
+$rest.addEventListener("click", () => {
+  request("inn:before-rest", { inn: "Yawning Portal" }, () => {
+    $dialog.close();
+
+    return true;
+  });
+});
 ```
 
 `request(name, detail, commit)` dispatches the before-event on `target` with
@@ -119,6 +112,22 @@ It resolves to whether the action happened: `false` when a listener cancels, or
 when a deferred promise rejects. A call made while a deferred request runs
 joins it and gets the same promise, so a second click or Escape does not start
 a second action.
+
+### `EVENTS`
+
+The names of the events CINQ UI components dispatch, such as
+`EVENTS.DRAWER_BEFORE_OPEN`. Use them rather than string literals when you
+listen to a component. The
+[Events reference](https://agencecinq.github.io/ui/reference/events/) lists
+them, with where to listen and which ones cancel.
+
+```js
+import { EVENTS } from "@agencecinq/utils";
+
+document.querySelector("cinq-tabs").addEventListener(EVENTS.TABS_ACTIVATE, (event) => {
+  console.log(event.detail);
+});
+```
 
 ## Behaviors
 
@@ -130,24 +139,22 @@ attribute its pattern defines. It sets no role and no label.
 
 `bindDrag()` follows one pointer gesture at a time on `element`: it captures
 the pointer on a primary press, follows that pointer only, and ends on release,
-cancel or lost capture. It returns raw values, and the component decides what
-they mean (a value, a ratio, a dismiss).
+cancel or lost capture. It returns raw values, and the caller decides what they
+mean (a value, a ratio, a dismiss).
 
 ```js
 import { bindDrag } from "@agencecinq/utils";
 
-// in init()
-this.#controller = new AbortController();
-this.#drag = bindDrag($handle, {
-  signal: this.#controller.signal,
-  host: this, // gets [dragging] while a gesture runs
-  start: (event) => this.open, // return false to ignore this press
+const controller = new AbortController();
+const drag = bindDrag($handle, {
+  signal: controller.signal,
+  host: $tray, // gets [dragging] while a gesture runs
+  start: (event) => true, // return false to ignore this press
   move: (event, { dx, dy, vx, vy }) => {},
   end: (event, { dx, dy, vx, vy, canceled }) => {},
 });
 
-// in destroy()
-this.#controller.abort();
+controller.abort(); // unbinds
 ```
 
 | Value | Meaning |
@@ -166,31 +173,78 @@ this.#controller.abort();
 | `end(event, values)` | The release, or the cancel with `canceled: true`. |
 
 The returned `cancel()` stops a running gesture without calling `end`, for
-instance when the component closes. Set `touch-action: none` on the element, or
-touch drags turn into page scroll. Types: `Drag`, `DragOptions`, `DragValues`,
-`DragEndValues`.
+instance when the dialog that holds the handle closes. Set `touch-action: none`
+on the element, or touch drags turn into page scroll. Types: `Drag`,
+`DragOptions`, `DragValues`, `DragEndValues`.
 
 ### `bindDialogDismiss($dialog, options)`
 
-Routes the dismisses of a `<dialog>` through `dismiss`, so a component can run
-them through its own `close()` and its before-event:
+Routes the dismisses of a `<dialog>` through `dismiss`, which decides whether
+the dialog closes, after a before-event for instance:
 
 - Escape and the native light dismiss, which fire a cancelable `cancel`.
 - A click outside the dialog box with `closedby="any"`, in a browser that lacks
   `closedby` (Safari before 27.3).
 
 ```js
-import { bindDialogDismiss } from "@agencecinq/utils";
+import { bindDialogDismiss, createRequest } from "@agencecinq/utils";
 
-bindDialogDismiss(this.$dialog, {
-  signal: this.#controller.signal,
-  dismiss: () => this.close(),
+const controller = new AbortController();
+const request = createRequest(document.documentElement);
+
+bindDialogDismiss($dialog, {
+  signal: controller.signal,
+  dismiss: () => request("inn:before-leave", {}, () => {
+    $dialog.close();
+
+    return true;
+  }),
 });
 ```
 
 A `cancel` that is no longer cancelable, as when Escape repeats without user
 activation, is the browser forcing the close: it is left to the browser.
 Type: `DialogDismissOptions`.
+
+### `bindRovingFocus($group, options)`
+
+Makes a group of items one tab stop, as the
+[toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), the radio group
+and the listbox patterns of the APG do. The arrow, Home and End keys move the
+focus between the items with `focusByKey()`, and the tab stop follows the
+focus: the focused item gets `tabindex="0"`, the others `tabindex="-1"`. Tab
+leaves the group, and comes back to the item focused last.
+
+```html
+<div role="toolbar" aria-label="Spells">
+  <button type="button">Magic Missile</button>
+  <button type="button">Fireball</button>
+  <button type="button">Sleep</button>
+</div>
+```
+
+```js
+import { bindRovingFocus } from "@agencecinq/utils";
+
+const controller = new AbortController();
+
+bindRovingFocus($toolbar, {
+  signal: controller.signal,
+  items: () => [...$toolbar.querySelectorAll("button")],
+});
+```
+
+- **First tab stop**: the focused item, else the item with `tabindex="0"` in the
+  markup, else the first item.
+- **`items`**: read on each key and each focus, so items added later join the
+  group. A key on an element that is not an item, a field in the toolbar for
+  instance, is left to it.
+- **Abort**: removes the listeners and leaves the `tabindex` as it stands.
+
+When the tab stop must follow something other than the focus, as the selected
+tab of a [tablist](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with manual
+activation, use `focusByKey()` and set the `tabindex` yourself. Type:
+`RovingFocusOptions`.
 
 ## Focus
 
@@ -202,19 +256,19 @@ Type: `DialogDismissOptions`.
 `focusByKey()` wraps at both ends, swaps left and right in a right-to-left
 context (read with `:dir(rtl)`, so a `dir` attribute is enough), cancels the
 default action of the keys it handles, and leaves the keys pressed with Alt,
-Ctrl or Meta to the browser. The component picks the elements and acts on the
-new index, to activate a tab for instance.
+Ctrl or Meta to the browser. It moves the focus only: the caller picks the
+elements and acts on the new index, to select a tab for instance.
 
 ```js
 import { focusByKey } from "@agencecinq/utils";
 
-#handleKeydown = (event) => {
-  const index = this.$buttons.indexOf(event.target);
+$tablist.addEventListener("keydown", (event) => {
+  const index = $tabs.indexOf(event.target);
 
   if (index !== -1) {
-    focusByKey(event, this.$buttons, index);
+    focusByKey(event, $tabs, index);
   }
-};
+});
 ```
 
 ## Attribute parsers
@@ -327,5 +381,6 @@ pnpm -C packages/utils build
 
 ## Acknowledgments
 
-See the [reference docs](https://agencecinq.github.io/ui/reference/utils/) for
+See the [Utils reference](https://agencecinq.github.io/ui/reference/utils/) and
+the [Events reference](https://agencecinq.github.io/ui/reference/events/) for
 the full `EVENTS` catalog.

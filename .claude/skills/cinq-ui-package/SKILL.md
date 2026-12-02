@@ -179,7 +179,7 @@ RTL: `getComputedStyle(host).direction === 'rtl'` (same as tabs). Mirror horizon
 - `apps/docs/src/content/docs/_components/<Name>Playground.astro`
 - Entry in `apps/docs/astro.config.mjs` sidebar
 - `RegisterComponents.astro`: `import '@agencecinq/<name>'` + `display: block` if needed
-- Update `reference/utils.mdx` if new events
+- Update `reference/events.mdx` if new events
 
 ## Release
 
