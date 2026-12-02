@@ -1,4 +1,10 @@
-import { EVENTS, dispatchEvent, parseBoolean, parseNumber } from "@agencecinq/utils";
+import {
+  EVENTS,
+  bindLightDismiss,
+  dispatchEvent,
+  parseBoolean,
+  parseNumber,
+} from "@agencecinq/utils";
 import Keyboard from "./keyboard.js";
 import type {
   EmptyDetail,
@@ -101,6 +107,8 @@ export class Combobox extends HTMLElement {
   #debounceTimer: ReturnType<typeof setTimeout> | null = null;
   #abortController: AbortController | null = null;
   #keyboard: Keyboard | null = null;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
   #bound = false;
   #reflectingAttribute = false;
 
@@ -289,17 +297,8 @@ export class Combobox extends HTMLElement {
     this.#clearDebounce();
     this.#abort();
 
-    if (this.#bound && this.$input && this.$listbox && this.#keyboard) {
-      this.$input.removeEventListener("input", this.#onInput);
-      this.$input.removeEventListener("keydown", this.#keyboard.handle);
-      this.$input.removeEventListener("click", this.#onInputClick);
-      this.$input.removeEventListener("focus", this.#onFocus);
-      this.$input.removeEventListener("blur", this.#onBlur);
-      this.$listbox.removeEventListener("mousedown", this.#onListboxMousedown);
-      this.$listbox.removeEventListener("click", this.#onListboxClick);
-      document.removeEventListener("click", this.#onDocumentClick);
-    }
-
+    this.#controller?.abort();
+    this.#controller = null;
     this.#keyboard = null;
     this.#bound = false;
   }
@@ -423,25 +422,23 @@ export class Combobox extends HTMLElement {
   #bind(): void {
     if (!this.$input || !this.$listbox || !this.#keyboard) return;
 
-    this.$input.addEventListener("input", this.#onInput);
-    this.$input.addEventListener("keydown", this.#keyboard.handle);
-    this.$input.addEventListener("click", this.#onInputClick);
-    this.$input.addEventListener("focus", this.#onFocus);
-    this.$input.addEventListener("blur", this.#onBlur);
+    this.#controller = new AbortController();
 
-    this.$listbox.addEventListener("mousedown", this.#onListboxMousedown);
-    this.$listbox.addEventListener("click", this.#onListboxClick);
+    const { signal } = this.#controller;
 
-    document.addEventListener("click", this.#onDocumentClick);
+    this.$input.addEventListener("input", this.#onInput, { signal });
+    this.$input.addEventListener("keydown", this.#keyboard.handle, { signal });
+    this.$input.addEventListener("click", this.#onInputClick, { signal });
+    this.$input.addEventListener("focus", this.#onFocus, { signal });
+
+    this.$listbox.addEventListener("mousedown", this.#onListboxMousedown, {
+      signal,
+    });
+    this.$listbox.addEventListener("click", this.#onListboxClick, { signal });
+
+    // A press outside, or the focus moving out, closes the listbox
+    bindLightDismiss(this, { signal, dismiss: () => this.hide({ force: true }) });
   }
-
-  #onDocumentClick = ({ target }: MouseEvent): void => {
-    if (target instanceof Node && this.contains(target)) {
-      return;
-    }
-
-    this.hide({ force: true });
-  };
 
   #onListboxMousedown = (event: MouseEvent): void => {
     // Keep focus on the textbox (aria-activedescendant pattern).
@@ -460,9 +457,8 @@ export class Combobox extends HTMLElement {
     this.#schedule(value);
   };
 
-  #onInputClick = (event: MouseEvent): void => {
+  #onInputClick = (): void => {
     if (this.disabled) return;
-    event.stopPropagation();
     void this.#toggle();
   };
 
@@ -501,12 +497,6 @@ export class Combobox extends HTMLElement {
 
     this.setValue(value);
     this.blurOption();
-  };
-
-  #onBlur = ({ relatedTarget }: FocusEvent): void => {
-    if (relatedTarget instanceof Node && this.contains(relatedTarget)) {
-      return;
-    }
   };
 
   async #toggle(): Promise<void> {

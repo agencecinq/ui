@@ -15,7 +15,7 @@ The name of an export tells what it returns and how long it acts.
 
 | Form | Role | Exports |
 | ---- | ---- | ------- |
-| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus`, `bindUntilFound` |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindLightDismiss`, `bindRovingFocus`, `bindUntilFound` |
 | `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
 | verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements`, `setExpanded`, `stepByKey` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
@@ -205,6 +205,36 @@ bindDialogDismiss($dialog, {
 A `cancel` that is no longer cancelable, as when Escape repeats without user
 activation, is the browser forcing the close: it is left to the browser.
 Type: `DialogDismissOptions`.
+
+### `bindLightDismiss($element, options)`
+
+Light dismiss, as an auto popover has, for an element that stays in the flow
+of the page: `dismiss` runs on a press outside `$element`, and when the focus
+moves to another element of the page.
+
+- **Press**: it counts when it starts and ends outside, so a drag that leaves
+  `$element`, a text selection for instance, keeps it, and a touch that scrolls
+  the page does not end in a press. The listeners capture, so a listener of the
+  page that stops the event does not keep it open.
+- **Focus**: the focus leaving the window, to another window or to the browser,
+  keeps it.
+- **Escape** is the caller's, since one press should close one layer.
+
+`dismiss` runs on each dismissal, whether something is open or not.
+
+```js
+import { bindLightDismiss, setExpanded } from "@agencecinq/utils";
+
+const controller = new AbortController();
+
+bindLightDismiss($spellbook, {
+  signal: controller.signal,
+  dismiss: () => setExpanded($button, false),
+});
+```
+
+A `popover="auto"` has it built in, but shows in the top layer, out of the
+flow of the page. Type: `LightDismissOptions`.
 
 ### `bindRovingFocus($group, options)`
 

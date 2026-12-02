@@ -79,6 +79,8 @@ host.setValue("Owlbear");
 host.setAttribute("value", "Owlbear");
 ```
 
+A click outside the combobox, or the focus moving out of it, closes the list.
+
 ### Options
 
 | Attribute | Default | Description |

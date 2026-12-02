@@ -480,6 +480,34 @@ describe("focus", () => {
     expectExpanded("about", "about-menu", false);
   });
 
+  it("closes the open submenus on a click outside the navigation", async () => {
+    mount();
+    await userEvent.click($("about"));
+    await userEvent.click($("team"));
+    await userEvent.click($("outside"));
+
+    expectExpanded("about", "about-menu", false);
+    expectExpanded("team", "team-menu", false);
+  });
+
+  it("closes the open submenus on a click on the page, even when the button keeps no focus", async () => {
+    const $host = mount();
+
+    document.body.insertAdjacentHTML("beforeend", '<p id="page">Dungeon map</p>');
+    $host.open($("about"));
+    await userEvent.click($("page"));
+
+    expectExpanded("about", "about-menu", false);
+  });
+
+  it("keeps the submenus open on a click inside the navigation", async () => {
+    mount();
+    await userEvent.click($("about"));
+    await userEvent.click($("overview"));
+
+    expectExpanded("about", "about-menu", true);
+  });
+
   it("keeps the submenu open while focus stays inside the navigation", async () => {
     mount();
     await userEvent.click($("about"));
