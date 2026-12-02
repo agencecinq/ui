@@ -1,5 +1,14 @@
 # @agencecinq/tabs
 
+## 12.0.4
+
+### Patch Changes
+
+- 27ed745: - tabs: stop logging to the console each time a panel hides.
+- Updated dependencies [6db47ad]
+- Updated dependencies [9524cc2]
+  - @agencecinq/utils@12.2.0
+
 ## 12.0.3
 
 ### Patch Changes
