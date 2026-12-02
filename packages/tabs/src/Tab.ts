@@ -67,8 +67,6 @@ export default class Tab {
 	 * @return void
 	 */
 	activate(focus: boolean = true): void {
-		// console.info('Tab.activate');
-
 		this.active = true;
 		this.el.setAttribute('tabindex', '0');
 		this.el.setAttribute('aria-selected', 'true');
@@ -86,8 +84,6 @@ export default class Tab {
 	 * @return void
 	 */
 	deactivate(): void {
-		// console.info('Tab.deactivate');
-
 		this.active = false;
 		this.el.setAttribute('tabindex', '-1');
 		this.el.setAttribute('aria-selected', 'false');

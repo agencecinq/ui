@@ -13,7 +13,7 @@ var i = class {
 		this.el = e, this.id = e.id;
 	}
 	deactivate() {
-		console.log("TabPanel.deactivate", this.id), this.el.setAttribute("hidden", "true"), this.el.classList.remove("is-active");
+		this.el.setAttribute("hidden", "true"), this.el.classList.remove("is-active");
 	}
 	activate() {
 		this.el.removeAttribute("hidden"), this.el.classList.add("is-active");
