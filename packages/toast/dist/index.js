@@ -7,10 +7,11 @@ var n = class extends HTMLElement {
 	#e = "";
 	#t = 0;
 	#n = 0;
-	#r = 0;
+	#r = null;
 	#i = 0;
-	#a = !1;
-	#o = 0;
+	#a = 0;
+	#o = !1;
+	#s = 0;
 	connectedCallback() {
 		this.init();
 	}
@@ -18,13 +19,13 @@ var n = class extends HTMLElement {
 		this.destroy(), this.$content = null, this.$dismiss = null;
 	}
 	init() {
-		this.$content = this.querySelector("[data-content]"), this.$dismiss = this.querySelector("button[data-dismiss], [data-dismiss]"), this.$dismiss && this.$dismiss.addEventListener("click", this.#u), this.open && this.#d();
+		this.$content = this.querySelector("[data-content]"), this.$dismiss = this.querySelector("button[data-dismiss], [data-dismiss]"), this.#r = new AbortController(), this.$dismiss?.addEventListener("click", this.#d, { signal: this.#r.signal }), this.open && this.#f();
 	}
 	destroy() {
-		this.#f(), window.clearTimeout(this.#n), this.#n = 0, this.$dismiss && this.$dismiss.removeEventListener("click", this.#u);
+		this.#p(), window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#u), this.#r?.abort(), this.#r = null;
 	}
 	attributeChangedCallback(e, t, n) {
-		e === "open" && (n === null ? this.#c() : this.#s());
+		e === "open" && (n === null ? this.#l() : this.#c());
 	}
 	get open() {
 		return this.hasAttribute("open");
@@ -42,7 +43,7 @@ var n = class extends HTMLElement {
 		return Number.isFinite(t) && t > 0 ? t : 0;
 	}
 	get paused() {
-		return this.#a;
+		return this.#o;
 	}
 	show(e) {
 		return !this.open && (typeof e == "string" && (this.message = e), this.setAttribute("open", ""), !0);
@@ -54,39 +55,39 @@ var n = class extends HTMLElement {
 		return this.open ? this.close() : this.show(e);
 	}
 	pause() {
-		this.#a = !0;
+		this.#o = !0;
 	}
 	resume() {
-		this.#a = !1;
-	}
-	#s() {
-		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#l), this.$content && this.#e && (this.$content.textContent = this.#e), this.#a = !1, this.#o = this.duration, this.style.setProperty("--toast-progress", "0%"), this.#d(), t(this, e.TOAST_OPEN, this.#m, { cancelable: !1 });
+		this.#o = !1;
 	}
 	#c() {
-		this.#f(), this.#a = !1, this.contains(document.activeElement) && document.activeElement.blur(), window.clearTimeout(this.#n), this.removeEventListener("transitionend", this.#l), this.addEventListener("transitionend", this.#l, { once: !0 }), this.#n = window.setTimeout(() => this.#l(), 400), t(this, e.TOAST_CLOSE, this.#m, { cancelable: !1 });
+		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#u), this.$content && this.#e && (this.$content.textContent = this.#e), this.#o = !1, this.#s = this.duration, this.style.setProperty("--toast-progress", "0%"), this.#f(), t(this, e.TOAST_OPEN, this.#h, { cancelable: !1 });
 	}
-	#l = () => {
-		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#l), !this.open && (this.$content && (this.$content.textContent = ""), this.#e = "", this.style.setProperty("--toast-progress", "0%"));
+	#l() {
+		this.#p(), this.#o = !1, this.contains(document.activeElement) && document.activeElement.blur(), window.clearTimeout(this.#n), this.removeEventListener("transitionend", this.#u), this.addEventListener("transitionend", this.#u, { once: !0 }), this.#n = window.setTimeout(() => this.#u(), 400), t(this, e.TOAST_CLOSE, this.#h, { cancelable: !1 });
+	}
+	#u = () => {
+		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#u), !this.open && (this.$content && (this.$content.textContent = ""), this.#e = "", this.style.setProperty("--toast-progress", "0%"));
 	};
-	#u = (e) => {
+	#d = (e) => {
 		e.preventDefault(), this.close();
 	};
-	#d() {
-		this.#f(), !(this.#o <= 0) && (this.#r = performance.now(), this.#i = 0, this.#t = requestAnimationFrame(this.#p));
-	}
 	#f() {
+		this.#p(), !(this.#s <= 0) && (this.#i = performance.now(), this.#a = 0, this.#t = requestAnimationFrame(this.#m));
+	}
+	#p() {
 		cancelAnimationFrame(this.#t), this.#t = 0;
 	}
-	#p = (e) => {
-		if (this.#a) {
-			this.#i ||= e, this.#t = requestAnimationFrame(this.#p);
+	#m = (e) => {
+		if (this.#o) {
+			this.#a ||= e, this.#t = requestAnimationFrame(this.#m);
 			return;
 		}
-		this.#i &&= (this.#r += e - this.#i, 0);
-		let t = e - this.#r, n = Math.min(100, t / this.#o * 100);
-		this.style.setProperty("--toast-progress", `${n}%`), n >= 100 ? this.close() : this.#t = requestAnimationFrame(this.#p);
+		this.#a &&= (this.#i += e - this.#a, 0);
+		let t = e - this.#i, n = Math.min(100, t / this.#s * 100);
+		this.style.setProperty("--toast-progress", `${n}%`), n >= 100 ? this.close() : this.#t = requestAnimationFrame(this.#m);
 	};
-	get #m() {
+	get #h() {
 		return {
 			el: this,
 			message: this.#e

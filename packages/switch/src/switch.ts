@@ -14,6 +14,8 @@ export class Switch extends HTMLElement {
 
   #internals = this.attachInternals();
   #defaultChecked: boolean | null = null;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
 
   connectedCallback(): void {
     this.init();
@@ -31,8 +33,12 @@ export class Switch extends HTMLElement {
   init(): void {
     this.#defaultChecked ??= this.checked;
 
-    this.addEventListener("click", this.#handleClick);
-    this.addEventListener("keydown", this.#handleKeydown);
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.addEventListener("click", this.#handleClick, { signal });
+    this.addEventListener("keydown", this.#handleKeydown, { signal });
   }
 
   /** `aria-checked` is the state: whoever writes it, the form value follows. */
@@ -99,8 +105,8 @@ export class Switch extends HTMLElement {
   }
 
   destroy(): void {
-    this.removeEventListener("click", this.#handleClick);
-    this.removeEventListener("keydown", this.#handleKeydown);
+    this.#controller?.abort();
+    this.#controller = null;
   }
 
   #handleClick = (event: MouseEvent): void => {

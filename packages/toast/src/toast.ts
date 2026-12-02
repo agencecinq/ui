@@ -22,6 +22,8 @@ export class Toast extends HTMLElement {
   #message = "";
   #rafId = 0;
   #clearTimer = 0;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
   #started = 0;
   #pauseStarted = 0;
   #paused = false;
@@ -46,9 +48,10 @@ export class Toast extends HTMLElement {
       "button[data-dismiss], [data-dismiss]",
     );
 
-    if (this.$dismiss) {
-      this.$dismiss.addEventListener("click", this.#handleDismiss);
-    }
+    this.#controller = new AbortController();
+    this.$dismiss?.addEventListener("click", this.#handleDismiss, {
+      signal: this.#controller.signal,
+    });
 
     if (this.open) {
       this.#startTimer();
@@ -60,10 +63,10 @@ export class Toast extends HTMLElement {
     this.#cancelTimer();
     window.clearTimeout(this.#clearTimer);
     this.#clearTimer = 0;
-
-    if (this.$dismiss) {
-      this.$dismiss.removeEventListener("click", this.#handleDismiss);
-    }
+    // A close in progress no longer clears the toast once its transition ends
+    this.removeEventListener("transitionend", this.#clearAfterClose);
+    this.#controller?.abort();
+    this.#controller = null;
   }
 
   attributeChangedCallback(

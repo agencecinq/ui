@@ -91,12 +91,11 @@ export default class Keyboard {
     this.setFocusDay(preferred, { focus });
   }
 
-  attach(): void {
-    this.host.$body?.addEventListener("keydown", this.#handleKeydown, false);
-  }
-
-  detach(): void {
-    this.host.$body?.removeEventListener("keydown", this.#handleKeydown, false);
+  /** Binds the keys to the grid until `signal` aborts. */
+  attach(signal: AbortSignal): void {
+    this.host.$body?.addEventListener("keydown", this.#handleKeydown, {
+      signal,
+    });
   }
 
   #handleKeydown = (event: KeyboardEvent) => {

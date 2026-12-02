@@ -13,7 +13,7 @@ export default class Keyboard {
     sync({ focus }?: {
         focus?: boolean | undefined;
     }): void;
-    attach(): void;
-    detach(): void;
+    /** Binds the keys to the grid until `signal` aborts. */
+    attach(signal: AbortSignal): void;
 }
 //# sourceMappingURL=keyboard.d.ts.map

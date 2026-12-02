@@ -17,6 +17,8 @@ export class Dropzone extends HTMLElement {
 
   /** `dragenter` / `dragleave` pairs, children fire their own. */
   #depth = 0;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
 
   connectedCallback(): void {
     this.init();
@@ -44,20 +46,21 @@ export class Dropzone extends HTMLElement {
     }
 
     this.$input = $input;
-    this.addEventListener("dragenter", this.#handleDragEnter);
-    this.addEventListener("dragover", this.#handleDragOver);
-    this.addEventListener("dragleave", this.#handleDragLeave);
-    this.addEventListener("drop", this.#handleDrop);
-    this.$input.addEventListener("change", this.#handleChange);
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.addEventListener("dragenter", this.#handleDragEnter, { signal });
+    this.addEventListener("dragover", this.#handleDragOver, { signal });
+    this.addEventListener("dragleave", this.#handleDragLeave, { signal });
+    this.addEventListener("drop", this.#handleDrop, { signal });
+    this.$input.addEventListener("change", this.#handleChange, { signal });
   }
 
   /** Detaches listeners. */
   destroy(): void {
-    this.removeEventListener("dragenter", this.#handleDragEnter);
-    this.removeEventListener("dragover", this.#handleDragOver);
-    this.removeEventListener("dragleave", this.#handleDragLeave);
-    this.removeEventListener("drop", this.#handleDrop);
-    this.$input?.removeEventListener("change", this.#handleChange);
+    this.#controller?.abort();
+    this.#controller = null;
     this.#leave();
   }
 

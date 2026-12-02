@@ -18,6 +18,9 @@ export class Accordion extends HTMLElement {
   current = 0;
   options: Options = { ...DEFAULTS };
 
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
+
   connectedCallback(): void {
     this.init();
   }
@@ -47,11 +50,17 @@ export class Accordion extends HTMLElement {
         return panel;
       });
 
-    this.addEventListener(EVENTS.ACCORDION_OPEN, this.#handlePanelOpen);
-    this.addEventListener("keydown", this.#handleKeydown);
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.addEventListener(EVENTS.ACCORDION_OPEN, this.#handlePanelOpen, {
+      signal,
+    });
+    this.addEventListener("keydown", this.#handleKeydown, { signal });
 
     if (this.options.hash) {
-      window.addEventListener("hashchange", this.#handleHashChange);
+      window.addEventListener("hashchange", this.#handleHashChange, { signal });
       this.#handleHashChange();
     }
   }
@@ -61,9 +70,8 @@ export class Accordion extends HTMLElement {
   }
 
   destroy(): void {
-    this.removeEventListener(EVENTS.ACCORDION_OPEN, this.#handlePanelOpen);
-    this.removeEventListener("keydown", this.#handleKeydown);
-    window.removeEventListener("hashchange", this.#handleHashChange);
+    this.#controller?.abort();
+    this.#controller = null;
 
     this.panels.forEach((panel) => panel.destroy());
     this.panels = [];
