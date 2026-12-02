@@ -1,6 +1,6 @@
 {
   "name": "@agencecinq/accordion",
-  "version": "4.2.2",
+  "version": "4.3.0",
   "description": "Accessible, WAI-ARIA accordion as a lightweight Web Component.",
   "homepage": "https://agencecinq.github.io/ui/components/accordion/",
   "type": "module",
