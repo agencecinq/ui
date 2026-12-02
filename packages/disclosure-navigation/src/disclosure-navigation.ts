@@ -1,4 +1,9 @@
-import { bindUntilFound, focusByKey, setExpanded } from "@agencecinq/utils";
+import {
+  bindLightDismiss,
+  bindUntilFound,
+  focusByKey,
+  setExpanded,
+} from "@agencecinq/utils";
 import type { State } from "./utils.js";
 import { dispatchBeforetoggle, queueToggle } from "./utils.js";
 
@@ -58,10 +63,12 @@ export class DisclosureNavigation extends HTMLElement {
 
     this.addEventListener("click", this.#handleClick, { signal });
     this.addEventListener("keydown", this.#handleKeydown, { signal });
-    this.addEventListener("focusout", this.#handleFocusout, { signal });
     this.addEventListener("pointerover", this.#handlePointerover, { signal });
     this.addEventListener("pointerout", this.#handlePointerout, { signal });
     document.addEventListener("keydown", this.#handleEscape, { signal });
+
+    // A press outside, or the focus moving out, closes every open submenu
+    bindLightDismiss(this, { signal, dismiss: () => this.close() });
 
     // Find in page or fragment navigation reveals a submenu in `hidden="until-found"`
     this.#buttons.forEach(($button) =>
@@ -231,19 +238,6 @@ export class DisclosureNavigation extends HTMLElement {
     this.#expandedButtons
       .filter(($button) => holds($button, $from) && !holds($button, $to))
       .forEach(($button) => this.close($button));
-  };
-
-  #handleFocusout = (event: FocusEvent): void => {
-    // Safari does not focus a clicked button: focus leaves for nowhere while the
-    // navigation is being clicked, and the click toggles the submenu itself
-    if (
-      this.contains(event.relatedTarget as Node | null) ||
-      this.matches(":active")
-    ) {
-      return;
-    }
-
-    this.close();
   };
 
   /**

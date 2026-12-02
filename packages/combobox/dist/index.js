@@ -1,6 +1,6 @@
-import { EVENTS as e, dispatchEvent as t, parseBoolean as n, parseNumber as r } from "@agencecinq/utils";
+import { EVENTS as e, bindLightDismiss as t, dispatchEvent as n, parseBoolean as r, parseNumber as i } from "@agencecinq/utils";
 //#region src/keyboard.ts
-var i = class {
+var a = class {
 	#e;
 	constructor(e) {
 		this.#e = e;
@@ -84,10 +84,10 @@ var i = class {
 		let { length: n } = t.input.value;
 		t.input.setSelectionRange(n, n);
 	}
-}, a = (e, t) => {
+}, o = (e, t) => {
 	e.value = t;
 };
-function o(e, t, n, r) {
+function s(e, t, n, r) {
 	return {
 		id: `${n}-option-${e}`,
 		index: e,
@@ -95,23 +95,23 @@ function o(e, t, n, r) {
 		selected: e === t
 	};
 }
-function s({ id: e, index: t, size: n, selected: r }) {
+function c({ id: e, index: t, size: n, selected: r }) {
 	let i = r ? " aria-selected=\"true\"" : "";
 	return ` id="${e}" role="option" aria-posinset="${t + 1}" aria-setsize="${n}"${i}`;
 }
-var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
+var l = (e, t) => `<li${c(t)}>${e}</li>`, u = [
 	"data-mode",
 	"data-select-mode",
 	"data-debounce",
 	"data-min-length",
 	"data-open-on-empty",
 	"data-autoselect"
-], u = class extends HTMLElement {
+], d = class extends HTMLElement {
 	static observedAttributes = [
 		"value",
 		"disabled",
 		"expanded",
-		...l
+		...u
 	];
 	$input = null;
 	$listbox = null;
@@ -125,18 +125,19 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 	debounce = 0;
 	minLength = 0;
 	openOnEmpty = !1;
-	write = a;
+	write = o;
 	onSelect = null;
 	#e = "";
 	#t = !1;
 	#n = null;
-	#r = c;
+	#r = l;
 	#i = 0;
 	#a = null;
 	#o = null;
 	#s = null;
-	#c = !1;
+	#c = null;
 	#l = !1;
+	#u = !1;
 	connectedCallback() {
 		this.init();
 	}
@@ -144,9 +145,9 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 		this.destroy(), this.$input = null, this.$listbox = null;
 	}
 	attributeChangedCallback(e, t, n) {
-		this.#l || t === n || (e === "value" ? this.setValue(n ?? "", { reflect: !1 }) : e === "disabled" ? this.#f() : e === "expanded" ? n === null ? this.hide({ force: !0 }) : this.ensureOpen().then((e) => {
+		this.#u || t === n || (e === "value" ? this.setValue(n ?? "", { reflect: !1 }) : e === "disabled" ? this.#p() : e === "expanded" ? n === null ? this.hide({ force: !0 }) : this.ensureOpen().then((e) => {
 			e && this.blurOption();
-		}) : l.includes(e) && this.#d());
+		}) : u.includes(e) && this.#f());
 	}
 	get value() {
 		return this.#e;
@@ -162,13 +163,13 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 	}
 	setValue(e, { reflect: t = !0 } = {}) {
 		let n = e ?? "";
-		this.#e = n, this.$input && this.$input.value !== n && this.write(this.$input, n), t && this.#I();
+		this.#e = n, this.$input && this.$input.value !== n && this.write(this.$input, n), t && this.#F();
 	}
 	get search() {
 		return this.#n;
 	}
 	set search(e) {
-		this.#n = e, this.#c || this.init();
+		this.#n = e, this.#l || this.init();
 	}
 	get render() {
 		return this.#r;
@@ -183,12 +184,12 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 	get focused() {
 		return -1 < this.index;
 	}
-	get #u() {
+	get #d() {
 		if (!this.$listbox) throw Error("cinq-combobox: listbox is not ready");
 		return this.$listbox;
 	}
 	show() {
-		this.$input && this.$listbox && !this.disabled && (this.#u.removeAttribute("hidden"), this.#D(!0));
+		this.$input && this.$listbox && !this.disabled && (this.#d.removeAttribute("hidden"), this.#E(!0));
 	}
 	hide({ force: e = !1, clear: t = !0 } = {}) {
 		if (!this.$input || !this.$listbox || !e && !this.#t) return;
@@ -197,30 +198,30 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 			let { value: e } = n;
 			this.setValue(e);
 		}
-		this.index = -1, t ? this.#N() : this.options.forEach(({ element: e }) => {
+		this.index = -1, t ? this.#M() : this.options.forEach(({ element: e }) => {
 			e.setAttribute("aria-selected", "false");
-		}), this.$input?.removeAttribute("aria-activedescendant"), this.#u.setAttribute("hidden", ""), this.#D(!1);
+		}), this.$input?.removeAttribute("aria-activedescendant"), this.#d.setAttribute("hidden", ""), this.#E(!1);
 	}
 	select = () => {
 		if (!this.$input || !this.$listbox || this.disabled) return;
-		let t = this.options[this.index] ?? null, n = this.#O(t, this.index);
+		let t = this.options[this.index] ?? null, n = this.#D(t, this.index);
 		if (t && this.selectMode === "value") {
 			let { value: e } = t;
 			this.setValue(e);
 		}
-		this.onSelect?.(n), this.#T(e.COMBOBOX_SUBMIT, n), this.hide({ force: !0 });
+		this.onSelect?.(n), this.#w(e.COMBOBOX_SUBMIT, n), this.hide({ force: !0 });
 	};
 	destroy() {
-		this.#i += 1, this.#P(), this.#F(), this.#c && this.$input && this.$listbox && this.#s && (this.$input.removeEventListener("input", this.#g), this.$input.removeEventListener("keydown", this.#s.handle), this.$input.removeEventListener("click", this.#_), this.$input.removeEventListener("focus", this.#y), this.$input.removeEventListener("blur", this.#b), this.$listbox.removeEventListener("mousedown", this.#h), this.$listbox.removeEventListener("click", this.#v), document.removeEventListener("click", this.#m)), this.#s = null, this.#c = !1;
+		this.#i += 1, this.#N(), this.#P(), this.#c?.abort(), this.#c = null, this.#s = null, this.#l = !1;
 	}
 	blurOption() {
 		this.$input && this.$listbox && (this.focused ? (this.index = -1, this.refresh(this.index)) : this.$input?.removeAttribute("aria-activedescendant"));
 	}
 	refresh(t) {
 		if (!this.$input || !this.$listbox) return;
-		this.#C(t), this.#w(t);
+		this.#S(t), this.#C(t);
 		let { options: n, value: r } = this;
-		this.#T(e.COMBOBOX_UPDATE, {
+		this.#w(e.COMBOBOX_UPDATE, {
 			options: n,
 			index: t,
 			value: r
@@ -230,69 +231,69 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 		if (!this.$input || !this.$listbox || this.disabled) return !1;
 		if (this.#t && 0 < this.options.length) return !0;
 		let { value: e } = this.input;
-		return await this.#A(e, { openWhenEmpty: !0 }), this.#t && 0 < this.options.length;
+		return await this.#k(e, { openWhenEmpty: !0 }), this.#t && 0 < this.options.length;
 	}
 	init() {
 		if (this.$input = this.querySelector("[role=\"combobox\"]") || this.querySelector("input"), this.$listbox = this.querySelector("[role=\"listbox\"]"), !this.isConnected || !this.$input || !this.$listbox || !this.#n) return;
-		this.#d(), this.autocomplete = this.$input.getAttribute("aria-autocomplete") || "list";
+		this.#f(), this.autocomplete = this.$input.getAttribute("aria-autocomplete") || "list";
 		let e = this.getAttribute("value");
-		e === null ? this.$input.value && this.setValue(this.$input.value) : this.setValue(e, { reflect: !1 }), this.#f(), this.#s = new i(this), this.#C(-1), this.hide({
+		e === null ? this.$input.value && this.setValue(this.$input.value) : this.setValue(e, { reflect: !1 }), this.#p(), this.#s = new a(this), this.#S(-1), this.hide({
 			force: !0,
 			clear: !1
-		}), this.#p(), this.#c = !0;
-	}
-	#d() {
-		let e = this.getAttribute("data-mode") ?? "managed", t = this.getAttribute("data-select-mode") ?? "value";
-		this.mode = e === "external" ? "external" : "managed", this.selectMode = t === "custom" ? "custom" : "value", this.debounce = Math.max(0, r(this.getAttribute("data-debounce"), 0)), this.minLength = Math.max(0, r(this.getAttribute("data-min-length"), 0)), this.openOnEmpty = n(this.getAttribute("data-open-on-empty")), this.autoselect = n(this.getAttribute("data-autoselect"));
+		}), this.#m(), this.#l = !0;
 	}
 	#f() {
+		let e = this.getAttribute("data-mode") ?? "managed", t = this.getAttribute("data-select-mode") ?? "value";
+		this.mode = e === "external" ? "external" : "managed", this.selectMode = t === "custom" ? "custom" : "value", this.debounce = Math.max(0, i(this.getAttribute("data-debounce"), 0)), this.minLength = Math.max(0, i(this.getAttribute("data-min-length"), 0)), this.openOnEmpty = r(this.getAttribute("data-open-on-empty")), this.autoselect = r(this.getAttribute("data-autoselect"));
+	}
+	#p() {
 		let e = this.disabled;
 		this.$input && (this.$input.disabled = e, e ? this.$input.setAttribute("disabled", "") : this.$input.removeAttribute("disabled")), e && this.#t && this.hide({ force: !0 });
 	}
-	#p() {
-		this.$input && this.$listbox && this.#s && (this.$input.addEventListener("input", this.#g), this.$input.addEventListener("keydown", this.#s.handle), this.$input.addEventListener("click", this.#_), this.$input.addEventListener("focus", this.#y), this.$input.addEventListener("blur", this.#b), this.$listbox.addEventListener("mousedown", this.#h), this.$listbox.addEventListener("click", this.#v), document.addEventListener("click", this.#m));
+	#m() {
+		if (!this.$input || !this.$listbox || !this.#s) return;
+		this.#c = new AbortController();
+		let { signal: e } = this.#c;
+		this.$input.addEventListener("input", this.#g, { signal: e }), this.$input.addEventListener("keydown", this.#s.handle, { signal: e }), this.$input.addEventListener("click", this.#_, { signal: e }), this.$input.addEventListener("focus", this.#y, { signal: e }), this.$listbox.addEventListener("mousedown", this.#h, { signal: e }), this.$listbox.addEventListener("click", this.#v, { signal: e }), t(this, {
+			signal: e,
+			dismiss: () => this.hide({ force: !0 })
+		});
 	}
-	#m = ({ target: e }) => {
-		e instanceof Node && this.contains(e) || this.hide({ force: !0 });
-	};
 	#h = (e) => {
 		e.preventDefault();
 	};
 	#g = ({ target: e }) => {
 		if (!(e instanceof HTMLInputElement) || this.disabled) return;
 		let { value: t } = e;
-		this.setValue(t), this.blurOption(), this.#k(t);
+		this.setValue(t), this.blurOption(), this.#O(t);
 	};
-	#_ = (e) => {
-		this.disabled || (e.stopPropagation(), this.#x());
+	#_ = () => {
+		this.disabled || this.#b();
 	};
 	#v = ({ target: e }) => {
 		if (this.disabled || !(e instanceof Element) || !this.$listbox) return;
 		let t = e.closest("[role=\"option\"]");
 		if (!t || !this.$listbox.contains(t)) return;
 		let n = this.options.findIndex(({ element: e }) => e === t);
-		0 > n && (this.#C(-1), n = this.options.findIndex(({ element: e }) => e === t), 0 > n) || (this.index = n, this.select());
+		0 > n && (this.#S(-1), n = this.options.findIndex(({ element: e }) => e === t), 0 > n) || (this.index = n, this.select());
 	};
 	#y = ({ target: e }) => {
 		if (!(e instanceof HTMLInputElement)) return;
 		let { value: t } = e;
 		this.setValue(t), this.blurOption();
 	};
-	#b = ({ relatedTarget: e }) => {
-		e instanceof Node && this.contains(e);
-	};
-	async #x() {
+	async #b() {
 		this.disabled || (this.#t ? this.hide({ force: !0 }) : await this.ensureOpen() && this.blurOption());
 	}
-	#S(e, t) {
-		this.#u.innerHTML = "";
-		let { length: n } = t, { id: r } = this.#u;
+	#x(e, t) {
+		this.#d.innerHTML = "";
+		let { length: n } = t, { id: r } = this.#d;
 		t.forEach((t, i) => {
-			let a = o(i, e, r, n);
-			this.#u.insertAdjacentHTML("beforeend", this.#r(t, a));
-		}), this.#C(e);
+			let a = s(i, e, r, n);
+			this.#d.insertAdjacentHTML("beforeend", this.#r(t, a));
+		}), this.#S(e);
 	}
-	#C(e) {
+	#S(e) {
 		if (!this.$listbox) return;
 		let t = [...this.$listbox.querySelectorAll("[role=\"option\"]")];
 		this.options = t.map((t, n) => {
@@ -306,7 +307,7 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 			};
 		});
 	}
-	#w(e) {
+	#C(e) {
 		if (-1 < e && this.options[e]) {
 			let { id: t, element: n } = this.options[e];
 			if (t) {
@@ -316,16 +317,16 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 		}
 		this.$input?.removeAttribute("aria-activedescendant");
 	}
-	#T(e, n) {
-		t(this, e, n, { cancelable: !1 });
+	#w(e, t) {
+		n(this, e, t, { cancelable: !1 });
+	}
+	#T(e) {
+		this.loading = e, e ? (this.$listbox?.setAttribute("aria-busy", "true"), this.#L(!0)) : (this.$listbox?.removeAttribute("aria-busy"), this.#L(!1));
 	}
 	#E(e) {
-		this.loading = e, e ? (this.$listbox?.setAttribute("aria-busy", "true"), this.#R(!0)) : (this.$listbox?.removeAttribute("aria-busy"), this.#R(!1));
+		this.#t = e, this.$input && this.$input.setAttribute("aria-expanded", e ? "true" : "false"), this.#I();
 	}
-	#D(e) {
-		this.#t = e, this.$input && this.$input.setAttribute("aria-expanded", e ? "true" : "false"), this.#L();
-	}
-	#O(e, t) {
+	#D(e, t) {
 		let { value: n = "" } = e ?? {};
 		return {
 			option: e,
@@ -333,26 +334,26 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 			value: n
 		};
 	}
-	#k(t) {
-		this.disabled || (this.#P(), t.trim().length < this.minLength ? (this.#F(), this.#i += 1, this.#N(), this.#T(e.COMBOBOX_EMPTY, { value: t }), this.hide({ force: !0 })) : 0 < this.debounce ? this.#a = setTimeout(() => {
-			this.#a = null, this.#A(t);
-		}, this.debounce) : this.#A(t));
+	#O(t) {
+		this.disabled || (this.#N(), t.trim().length < this.minLength ? (this.#P(), this.#i += 1, this.#M(), this.#w(e.COMBOBOX_EMPTY, { value: t }), this.hide({ force: !0 })) : 0 < this.debounce ? this.#a = setTimeout(() => {
+			this.#a = null, this.#k(t);
+		}, this.debounce) : this.#k(t));
 	}
-	async #A(t, { openWhenEmpty: n = !1 } = {}) {
+	async #k(t, { openWhenEmpty: n = !1 } = {}) {
 		if (!this.#n || this.disabled) return;
-		this.#F(), this.#o = new AbortController();
+		this.#P(), this.#o = new AbortController();
 		let r = ++this.#i, { signal: i } = this.#o;
-		this.#T(e.COMBOBOX_LOADING), this.#E(!0);
+		this.#w(e.COMBOBOX_LOADING), this.#T(!0);
 		let a;
 		try {
 			a = await this.#n(t, { signal: i });
 		} catch (e) {
 			if (i.aborted || r !== this.#i) return;
-			throw this.#E(!1), e;
+			throw this.#T(!1), e;
 		}
 		if (r === this.#i) {
-			if (this.#j(a), this.#T(e.COMBOBOX_LOADED), this.#E(!1), this.options.length === 0) {
-				if (this.#T(e.COMBOBOX_EMPTY, { value: t }), this.openOnEmpty) {
+			if (this.#A(a), this.#w(e.COMBOBOX_LOADED), this.#T(!1), this.options.length === 0) {
+				if (this.#w(e.COMBOBOX_EMPTY, { value: t }), this.openOnEmpty) {
 					this.show();
 					return;
 				}
@@ -363,57 +364,57 @@ var c = (e, t) => `<li${s(t)}>${e}</li>`, l = [
 			})) : (this.index = this.autoselect ? 0 : -1, this.refresh(this.index), this.show());
 		}
 	}
-	#j(e) {
+	#A(e) {
 		if (Array.isArray(e)) {
 			if (e.length === 0) {
-				this.#N({ clearDom: this.mode === "managed" });
+				this.#M({ clearDom: this.mode === "managed" });
 				return;
 			}
 			if (typeof e[0] == "string") {
-				this.#S(-1, e);
+				this.#x(-1, e);
 				return;
 			}
-			this.#M(e);
+			this.#j(e);
 			return;
 		}
 		let { html: t, options: n } = e;
-		if (t != null && this.mode === "external") this.#u.innerHTML = t, this.#C(-1);
+		if (t != null && this.mode === "external") this.#d.innerHTML = t, this.#S(-1);
 		else if (n) {
 			if (n.length === 0) {
-				this.#N({ clearDom: !0 });
+				this.#M({ clearDom: !0 });
 				return;
 			}
 			if (typeof n[0] == "string") {
-				this.#S(-1, n);
+				this.#x(-1, n);
 				return;
 			}
-			this.#M(n);
-		} else this.mode === "external" ? this.#C(-1) : this.#N({ clearDom: !0 });
+			this.#j(n);
+		} else this.mode === "external" ? this.#S(-1) : this.#M({ clearDom: !0 });
 	}
-	#M(e) {
-		this.#u.innerHTML = "", e.forEach((e) => {
-			this.#u.appendChild(e);
-		}), this.#C(-1);
+	#j(e) {
+		this.#d.innerHTML = "", e.forEach((e) => {
+			this.#d.appendChild(e);
+		}), this.#S(-1);
 	}
-	#N({ clearDom: e = !0 } = {}) {
+	#M({ clearDom: e = !0 } = {}) {
 		this.options = [], this.index = -1, e && this.$listbox && (this.$listbox.innerHTML = "");
 	}
-	#P() {
+	#N() {
 		this.#a &&= (clearTimeout(this.#a), null);
 	}
-	#F() {
+	#P() {
 		this.#o?.abort(), this.#o = null;
 	}
+	#F() {
+		this.#u = !0, this.#e ? this.setAttribute("value", this.#e) : this.removeAttribute("value"), this.#u = !1;
+	}
 	#I() {
-		this.#l = !0, this.#e ? this.setAttribute("value", this.#e) : this.removeAttribute("value"), this.#l = !1;
+		this.#u = !0, this.#t ? this.setAttribute("expanded", "") : this.removeAttribute("expanded"), this.#u = !1;
 	}
-	#L() {
-		this.#l = !0, this.#t ? this.setAttribute("expanded", "") : this.removeAttribute("expanded"), this.#l = !1;
-	}
-	#R(e) {
-		this.#l = !0, e ? this.setAttribute("busy", "") : this.removeAttribute("busy"), this.#l = !1;
+	#L(e) {
+		this.#u = !0, e ? this.setAttribute("busy", "") : this.removeAttribute("busy"), this.#u = !1;
 	}
 };
-customElements.get("cinq-combobox") || customElements.define("cinq-combobox", u);
+customElements.get("cinq-combobox") || customElements.define("cinq-combobox", d);
 //#endregion
-export { u as Combobox, o as optionRenderProps, s as serializeOptionAttrs };
+export { d as Combobox, s as optionRenderProps, c as serializeOptionAttrs };

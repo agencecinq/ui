@@ -141,7 +141,22 @@ var e = {
 		let { top: o, right: s, bottom: c, left: l } = e.getBoundingClientRect();
 		i >= l && i <= s && a >= o && a <= c || r();
 	}, { signal: n });
-}, s = (e, t, n) => {
+}, s = (e, { signal: t, dismiss: n }) => {
+	let r = (t) => !t.composedPath().includes(e), i = !1;
+	document.addEventListener("pointerdown", (e) => {
+		i = r(e);
+	}, {
+		signal: t,
+		capture: !0
+	}), document.addEventListener("pointerup", (e) => {
+		i && r(e) && n(), i = !1;
+	}, {
+		signal: t,
+		capture: !0
+	}), e.addEventListener("focusout", ({ relatedTarget: t }) => {
+		t instanceof Node && !e.contains(t) && n();
+	}, { signal: t });
+}, c = (e, t, n) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
 	let r = t.length - 1, i = n === 0 ? r : n - 1, a = n === r ? 0 : n + 1, o = t[n].matches(":dir(rtl)"), s = {
 		ArrowUp: i,
@@ -152,31 +167,31 @@ var e = {
 		End: r
 	}[e.key];
 	if (s !== void 0) return e.preventDefault(), t[s].focus(), s;
-}, c = (e, t) => {
+}, l = (e, t) => {
 	e.forEach((e) => {
 		e.tabIndex = e === t ? 0 : -1;
 	});
-}, l = (e, { signal: t, items: n }) => {
+}, u = (e, { signal: t, items: n }) => {
 	let r = n(), i = r.find((e) => e === document.activeElement) ?? r.find((e) => e.getAttribute("tabindex") === "0") ?? r[0];
-	i && c(r, i), e.addEventListener("keydown", (e) => {
+	i && l(r, i), e.addEventListener("keydown", (e) => {
 		let t = n(), r = t.indexOf(e.target);
-		r !== -1 && s(e, t, r);
+		r !== -1 && c(e, t, r);
 	}, { signal: t }), e.addEventListener("focusin", (e) => {
 		let t = n(), r = e.target;
-		t.includes(r) && c(t, r);
+		t.includes(r) && l(t, r);
 	}, { signal: t });
-}, u = /* @__PURE__ */ new WeakMap(), d = (e, t) => {
+}, d = /* @__PURE__ */ new WeakMap(), f = (e, t) => {
 	let n = e.ariaControlsElements ?? [];
 	e.ariaExpanded = t.toString(), n.forEach((n) => {
-		t ? (n.hidden && u.set(n, n.hidden), n.hidden = !1) : n.hidden ||= (n.contains(document.activeElement) && e.focus(), u.get(n) ?? !0);
+		t ? (n.hidden && d.set(n, n.hidden), n.hidden = !1) : n.hidden ||= (n.contains(document.activeElement) && e.focus(), d.get(n) ?? !0);
 	});
-}, f = (e, { signal: t, reveal: n }) => {
+}, p = (e, { signal: t, reveal: n }) => {
 	(e.ariaControlsElements ?? []).forEach((r) => {
 		r.addEventListener("beforematch", (t) => {
-			t.target === r && (n(), e.ariaExpanded !== "true" && d(e, !0), r.hidden = "until-found");
+			t.target === r && (n(), e.ariaExpanded !== "true" && f(e, !0), r.hidden = "until-found");
 		}, { signal: t });
 	});
-}, p = (e, t, n) => Math.min(Math.max(e, t), n), m = (e, { value: t, step: n, page: r, min: i, max: a, arrows: o }) => {
+}, m = (e, t, n) => Math.min(Math.max(e, t), n), h = (e, { value: t, step: n, page: r, min: i, max: a, arrows: o }) => {
 	if (e.altKey || e.ctrlKey || e.metaKey) return;
 	let s = o[e.key], c = {
 		PageUp: t + r,
@@ -184,8 +199,8 @@ var e = {
 		Home: i,
 		End: a
 	}, l = s ? t + s * n : c[e.key];
-	if (l !== void 0) return e.preventDefault(), p(l, i ?? -Infinity, a ?? Infinity);
-}, h = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), g = [
+	if (l !== void 0) return e.preventDefault(), m(l, i ?? -Infinity, a ?? Infinity);
+}, g = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), _ = [
 	"summary",
 	"a[href]",
 	"button:enabled",
@@ -196,18 +211,18 @@ var e = {
 	"object",
 	"iframe",
 	"[contenteditable]"
-].join(","), _ = (e) => e ? Array.from(e.querySelectorAll(g)).filter((e) => h(e) && e.getAttribute("tabindex") !== "-1") : [], v = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", y = (e, t) => {
+].join(","), v = (e) => e ? Array.from(e.querySelectorAll(_)).filter((e) => g(e) && e.getAttribute("tabindex") !== "-1") : [], y = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", b = (e, t) => {
 	if (e == null || e === "") return t;
 	let n = Number(e);
 	return Number.isFinite(n) ? n : t;
-}, b = (e, t) => {
+}, x = (e, t) => {
 	let n = null, r = null, i = () => {
 		r && e(...r), n = null;
 	};
 	return (...e) => {
 		r = e, n ||= setTimeout(i, t);
 	};
-}, x = (e, t) => {
+}, S = (e, t) => {
 	let n = null;
 	return (...r) => {
 		n && clearTimeout(n), n = setTimeout(() => {
@@ -216,4 +231,4 @@ var e = {
 	};
 };
 //#endregion
-export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, l as bindRovingFocus, f as bindUntilFound, p as clamp, r as createRequest, x as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, _ as getFocusableElements, v as parseBoolean, y as parseNumber, d as setExpanded, m as stepByKey, b as throttle };
+export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, s as bindLightDismiss, u as bindRovingFocus, p as bindUntilFound, m as clamp, r as createRequest, S as debounce, n as dispatchBeforeEvent, t as dispatchEvent, c as focusByKey, v as getFocusableElements, y as parseBoolean, b as parseNumber, f as setExpanded, h as stepByKey, x as throttle };

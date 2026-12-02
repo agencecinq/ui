@@ -4,6 +4,7 @@ export * from './dispatch-before-event.js';
 export * from './create-request.js';
 export * from './bind-drag.js';
 export * from './bind-dialog-dismiss.js';
+export * from './bind-light-dismiss.js';
 export * from './bind-roving-focus.js';
 export * from './bind-until-found.js';
 export * from './focus-by-key.js';

@@ -304,7 +304,8 @@ $host.addEventListener(EVENTS.COMBOBOX_SUBMIT, ({ detail }) => {
 | `Tab` | Accept focused option, otherwise close |
 | `Home` / `End` / `ArrowLeft` / `ArrowRight` | Return editing to the textbox when an option has visual focus |
 
-DOM focus stays on the textbox. Visual focus uses `aria-activedescendant`.
+DOM focus stays on the textbox. Visual focus uses `aria-activedescendant`. A click
+outside the combobox, or the focus moving out of it, closes the list.
 
 ## Styling the listbox
 

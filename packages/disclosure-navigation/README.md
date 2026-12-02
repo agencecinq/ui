@@ -200,18 +200,10 @@ $navigation.addEventListener("click", (event) => {
 
 ### Closing from outside
 
-The open submenu closes when focus leaves the navigation, on Escape, and with
-`data-hover` when the mouse leaves it. Safari does not focus a button on click, by
-design: after opening a submenu with a click, clicking elsewhere moves no focus and the
-submenu stays open. If you need it, close it yourself:
-
-```js
-document.addEventListener("click", (event) => {
-  if (!$navigation.contains(event.target)) {
-    $navigation.close();
-  }
-});
-```
+The open submenus close on a click outside the navigation, when the focus moves to an
+element outside it, on Escape, and with `data-hover` when the mouse leaves it. A press
+that starts in the navigation and ends outside, as when selecting text, keeps them
+open, and so does the focus leaving the window.
 
 ## Events
 
