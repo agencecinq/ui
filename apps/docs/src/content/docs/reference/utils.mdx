@@ -1,12 +1,11 @@
 ---
 title: Utils
-description: Shared helpers and event constants for CINQ UI Web Components (`@agencecinq/utils`).
+description: Behaviors and helpers for any element, from @agencecinq/utils, with or without CINQ UI components.
 ---
 
-`@agencecinq/utils` is the shared contract between CINQ UI packages: event
-names and their dispatch, behaviors, focus helpers and attribute parsers. Every
-component doc assumes these conventions. This page is the single reference when
-you wire events or reuse helpers in your own code.
+`@agencecinq/utils` holds the behaviors and helpers CINQ UI components are built
+on. Each one works on any element, with or without the components: your own
+toolbar, your own dialog, your own drag.
 
 ## Naming
 
@@ -14,7 +13,7 @@ The name of an export tells what it returns and how long it acts.
 
 | Form | Role | Exports |
 | ---- | ---- | ------- |
-| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss` |
+| `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus` |
 | `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
 | verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
@@ -29,16 +28,11 @@ named after its export (`DispatchEventOptions`, `DragOptions`).
 pnpm add @agencecinq/utils
 ```
 
-Every component package depends on `@agencecinq/utils` and imports it, so a page
-built with a bundler loads one copy. Import from the package directly when you
-listen to events or call helpers:
-
 ```js
-import { EVENTS, dispatchEvent, bindDrag } from "@agencecinq/utils";
+import { bindRovingFocus } from "@agencecinq/utils";
 ```
 
-A page without a bundler maps the package in its import map, next to the
-components:
+A page without a bundler maps the package in its import map:
 
 ```html
 <script type="importmap">
@@ -46,104 +40,40 @@ components:
 </script>
 ```
 
-## Event naming
+When the page also loads CINQ UI components, they import the same package, so
+it loads once.
 
-Custom events follow **`{package}:{action}`** in kebab-case:
+## Events
 
-- `drawer:before-open`, `tabs:activate`, `accordion:open`
-- Constants live on `EVENTS` (e.g. `EVENTS.DRAWER_BEFORE_OPEN` to `"drawer:before-open"`)
-
-Prefer `EVENTS.*` over string literals so renames stay centralized.
-
-### Where to listen
-
-| Target | Packages | Notes |
-| ------ | -------- | ----- |
-| `document.documentElement` | Drawer, Modal, Sheet | Before-hooks (`before-open`, `before-close`), with `bubbles: false`. The dialog's native `toggle` follows the state. |
-| Host custom element | Spinbutton, Switch, Combobox, Window Splitter, Calendar | Listen on the `<cinq-*>` instance. |
-| Panel / tab child (bubbles) | Accordion, Tabs | Fired on `[data-panel]` or `[role="tab"]`. Listen on `<cinq-accordion>` / `<cinq-tabs>` or the child. |
-| Trigger button | Disclosure Button | Fired on the slotted `<button>`. |
-
-### Cancelable hooks
-
-Drawer, Modal and Sheet dispatch a **before** event with
-[`dispatchBeforeEvent`](#dispatchbeforeevent): `preventDefault()` cancels the
-action, `detail.waitUntil(promise)` defers it. Accordion, Tabs and Disclosure
-Button rely on `preventDefault()` only: when `dispatchEvent` returns `false`,
-the component aborts the state change.
+### `dispatchEvent`
 
 ```js
-document.documentElement.addEventListener(EVENTS.DRAWER_BEFORE_OPEN, (event) => {
-  event.detail.waitUntil(loadBestiary());
-});
-```
+import { dispatchEvent } from "@agencecinq/utils";
 
-## `EVENTS` catalog
+const proceed = dispatchEvent($door, "dungeon:open", { room: 3 });
 
-Grouped by package. See each component page for payload shapes and examples.
-
-| Constant | Event | Cancelable | Component |
-| -------- | ----- | ---------- | --------- |
-| `DRAWER_BEFORE_OPEN` | `drawer:before-open` | Yes | Drawer |
-| `DRAWER_BEFORE_CLOSE` | `drawer:before-close` | Yes | Drawer |
-| `SHEET_BEFORE_OPEN` | `sheet:before-open` | Yes | Sheet |
-| `SHEET_BEFORE_CLOSE` | `sheet:before-close` | Yes | Sheet |
-| `MODAL_BEFORE_OPEN` | `modal:before-open` | Yes | Modal |
-| `MODAL_BEFORE_CLOSE` | `modal:before-close` | Yes | Modal |
-| `TABS_BEFORE_ACTIVATE` | `tabs:before-activate` | Yes | Tabs |
-| `TABS_ACTIVATE` | `tabs:activate` | No | Tabs |
-| `TABS_DELETE` | `tabs:delete` | No | Tabs |
-| `ACCORDION_OPEN` | `accordion:open` | Yes | Accordion |
-| `ACCORDION_CLOSE` | `accordion:close` | Yes | Accordion |
-| `DISCLOSURE_BUTTON_OPEN` | `disclosure-button:open` | Yes | Disclosure Button |
-| `DISCLOSURE_BUTTON_CLOSE` | `disclosure-button:close` | Yes | Disclosure Button |
-| `DROPZONE_CHANGE` | `dropzone:change` | No | Dropzone |
-| `DROPZONE_REJECT` | `dropzone:reject` | No | Dropzone |
-| `SWITCH_ACTIVATE` | `switch:activate` | Yes | Switch |
-| `SWITCH_DEACTIVATE` | `switch:deactivate` | Yes | Switch |
-| `TOAST_OPEN` | `toast:open` | No | Toast |
-| `TOAST_CLOSE` | `toast:close` | No | Toast |
-| `SPINBUTTON_CHANGE` | `spinbutton:change` | No | Spinbutton |
-| `COMBOBOX_LOADING` | `combobox:loading` | No | Combobox |
-| `COMBOBOX_LOADED` | `combobox:loaded` | No | Combobox |
-| `COMBOBOX_UPDATE` | `combobox:update` | No | Combobox |
-| `COMBOBOX_SUBMIT` | `combobox:submit` | No | Combobox |
-| `COMBOBOX_EMPTY` | `combobox:empty` | No | Combobox |
-| `WINDOWSPLITTER_CHANGE` | `windowsplitter:change` | No | Window Splitter |
-| `SLIDER_CHANGE` | `slider:change` | No | Slider |
-| `SNAKE_EAT` | `snake:eat` | No | Snake |
-| `SNAKE_OVER` | `snake:over` | No | Snake |
-| `SNAKE_REPLAY` | `snake:replay` | No | Snake |
-| `CALENDAR_RENDER` | `calendar:render` | No | Calendar |
-| `CALENDAR_BEFORE_CHANGE` | `calendar:before-change` | Yes | Calendar |
-| `CALENDAR_CHANGE` | `calendar:change` | No | Calendar |
-| `CART_BEFORE_ADD` | `cart:before-add` | Yes | Host apps (Shopify cart) |
-| `CART_BEFORE_UPDATE` | `cart:before-update` | Yes | Host apps (Shopify cart) |
-| `CART_UPDATE` | `cart:update` | No | Host apps (Shopify cart) |
-| `VARIANT_CHANGE` | `variant:change` | No | Host apps (product variants) |
-
-## `dispatchEvent`
-
-```js
-import { EVENTS, dispatchEvent } from "@agencecinq/utils";
-
-const proceed = dispatchEvent(host, EVENTS.ACCORDION_OPEN, { el, index });
 if (!proceed) return; // a listener called preventDefault()
 ```
 
-Defaults: `bubbles: true`, `cancelable: true`. Notifications such as
-`toast:open` pass `{ cancelable: false }`.
+Dispatches a `CustomEvent` with `detail`. Defaults: `bubbles: true`,
+`cancelable: true`. A notification passes `{ cancelable: false }`. Returns
+`false` when a listener cancels, otherwise `true`. Type:
+`DispatchEventOptions`.
 
-Returns `false` when a listener cancels, otherwise `true`.
-
-## `dispatchBeforeEvent`
+### `dispatchBeforeEvent`
 
 ```js
-import { EVENTS, dispatchBeforeEvent } from "@agencecinq/utils";
+import { dispatchBeforeEvent } from "@agencecinq/utils";
 
-const result = dispatchBeforeEvent(document.documentElement, EVENTS.DRAWER_BEFORE_OPEN, {
-  drawer: id,
+const result = dispatchBeforeEvent(document.documentElement, "inn:before-rest", {
+  inn: "Yawning Portal",
 });
+
+if (typeof result === "boolean") {
+  if (result) rest();
+} else {
+  result.then((proceed) => proceed && rest());
+}
 ```
 
 Dispatches a cancelable, non-bubbling event whose `detail` gets a
@@ -153,24 +83,34 @@ once every deferred promise fulfills, and is canceled by `preventDefault()` or a
 rejected promise. `waitUntil()` throws if called after dispatch. Types:
 `WaitUntil`, `BeforeEventDetail<T>`.
 
-## `createRequest`
+### `createRequest`
 
 ```js
-import { EVENTS, createRequest } from "@agencecinq/utils";
+import { createRequest } from "@agencecinq/utils";
 
-#request = createRequest(document.documentElement);
+const request = createRequest(document.documentElement);
 
-close() {
-  return this.#request(EVENTS.MODAL_BEFORE_CLOSE, { modal: id }, () => this.#commit(false));
-}
+$rest.addEventListener("click", () => {
+  request("inn:before-rest", { inn: "Yawning Portal" }, () => {
+    $dialog.close();
+
+    return true;
+  });
+});
 ```
 
-Creates the request of a component that runs one action at a time behind a
-before-event: open, close, replace. `request(name, detail, commit)` dispatches
-the before-event with `dispatchBeforeEvent()`, then calls `commit` once the
-listeners let it proceed, and resolves to whether the action happened. A call
-made while a deferred request runs joins it, so a second click or Escape does
-not start a second action. Drawer, Modal and Sheet use it.
+Creates a request that runs one action at a time behind a before-event: open,
+close, replace. `request(name, detail, commit)` dispatches the before-event with
+`dispatchBeforeEvent()`, then calls `commit` once the listeners let it proceed,
+and resolves to whether the action happened. A call made while a deferred
+request runs joins it, so a second click or Escape does not start a second
+action.
+
+### `EVENTS`
+
+`EVENTS` holds the names of the events CINQ UI components dispatch, such as
+`EVENTS.DRAWER_BEFORE_OPEN`. The [Events](../events/) page lists them, with
+where to listen and which ones cancel.
 
 ## Behaviors
 
@@ -191,7 +131,7 @@ import { bindDrag } from "@agencecinq/utils";
 const controller = new AbortController();
 const drag = bindDrag($handle, {
   signal: controller.signal,
-  host: this,
+  host: $tray,
   move: (event, { dx, dy }) => {},
   end: (event, { dx, dy, vx, vy, canceled }) => {},
 });
@@ -205,19 +145,66 @@ controller.abort(); // unbinds
 `bindDialogDismiss($dialog, { signal, dismiss })` routes the dismisses of a
 `<dialog>` through `dismiss`: Escape and the native light dismiss, which fire a
 cancelable `cancel`, and a click outside the dialog box with `closedby="any"`
-in a browser that lacks `closedby` (Safari before 27.3). A component passes its
-own `close()`, so every dismiss goes through its before-event. A `cancel` that
+in a browser that lacks `closedby` (Safari before 27.3). `dismiss` decides
+whether the dialog closes, after a before-event for instance. A `cancel` that
 is no longer cancelable, as when Escape repeats without user activation, is
 left to the browser.
 
 ```js
-import { bindDialogDismiss } from "@agencecinq/utils";
+import { bindDialogDismiss, createRequest } from "@agencecinq/utils";
 
-bindDialogDismiss(this.$dialog, {
-  signal: this.#controller.signal,
-  dismiss: () => this.close(),
+const controller = new AbortController();
+const request = createRequest(document.documentElement);
+
+bindDialogDismiss($dialog, {
+  signal: controller.signal,
+  dismiss: () => request("inn:before-leave", {}, () => {
+    $dialog.close();
+
+    return true;
+  }),
 });
 ```
+
+### `bindRovingFocus`
+
+`bindRovingFocus($group, { signal, items })` makes a group of items one tab
+stop, as the [toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), the
+radio group and the listbox patterns of the APG do. The arrow, Home and End keys
+move the focus between the items with [`focusByKey()`](#focus-helpers), and the
+tab stop follows the focus: the focused item gets `tabindex="0"`, the others
+`tabindex="-1"`. Tab leaves the group, and comes back to the item focused last.
+
+```html
+<div role="toolbar" aria-label="Spells">
+  <button type="button">Magic Missile</button>
+  <button type="button">Fireball</button>
+  <button type="button">Sleep</button>
+</div>
+```
+
+```js
+import { bindRovingFocus } from "@agencecinq/utils";
+
+const controller = new AbortController();
+
+bindRovingFocus($toolbar, {
+  signal: controller.signal,
+  items: () => [...$toolbar.querySelectorAll("button")],
+});
+```
+
+- **First tab stop**: the focused item, else the item with `tabindex="0"` in the
+  markup, else the first item.
+- **`items`**: read on each key and each focus, so items added later join the
+  group. A key on an element that is not an item, a field in the toolbar for
+  instance, is left to it.
+- **Abort**: removes the listeners and leaves the `tabindex` as it stands.
+
+When the tab stop must follow something other than the focus, as the selected
+tab of a [tablist](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) with manual
+activation, use `focusByKey()` and set the `tabindex` yourself. Type:
+`RovingFocusOptions`.
 
 ## Focus helpers
 
@@ -229,10 +216,11 @@ control that opened it, so utils has no focus trap.
 | `getFocusableElements(container)` | Visible, tabbable descendants. |
 | `focusByKey(event, elements, index)` | Move focus between `elements` with the arrow, Home and End keys. Returns the new index, or `undefined` for a key left to the browser. |
 
-`focusByKey()` is the keyboard of the accordion, the tabs and the disclosure
-navigation. It wraps at both ends, swaps left and right in a right-to-left context
-(read with `:dir(rtl)`), cancels the default action of the keys it handles, and
-leaves the keys pressed with Alt, Ctrl or Meta to the browser.
+`focusByKey()` wraps at both ends, swaps left and right in a right-to-left
+context (read with `:dir(rtl)`), cancels the default action of the keys it
+handles, and leaves the keys pressed with Alt, Ctrl or Meta to the browser. It
+moves the focus only: the caller picks the elements and acts on the new index,
+to select a tab for instance.
 
 ## Attribute parsers
 
@@ -246,5 +234,5 @@ leaves the keys pressed with Alt, Ctrl or Meta to the browser.
 | Export | Role |
 | ------ | ---- |
 | `clamp(value, min, max)` | Numeric clamp. |
-| `throttle(fn, wait)` | Trailing throttle (used by Spinbutton change events). |
+| `throttle(fn, wait)` | Trailing throttle. |
 | `debounce(fn, wait)` | Trailing debounce (fire once after calls stop). |

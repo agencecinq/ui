@@ -152,7 +152,20 @@ var e = {
 		End: r
 	}[e.key];
 	if (s !== void 0) return e.preventDefault(), t[s].focus(), s;
-}, c = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), l = [
+}, c = (e, t) => {
+	e.forEach((e) => {
+		e.tabIndex = e === t ? 0 : -1;
+	});
+}, l = (e, { signal: t, items: n }) => {
+	let r = n(), i = r.find((e) => e === document.activeElement) ?? r.find((e) => e.getAttribute("tabindex") === "0") ?? r[0];
+	i && c(r, i), e.addEventListener("keydown", (e) => {
+		let t = n(), r = t.indexOf(e.target);
+		r !== -1 && s(e, t, r);
+	}, { signal: t }), e.addEventListener("focusin", (e) => {
+		let t = n(), r = e.target;
+		t.includes(r) && c(t, r);
+	}, { signal: t });
+}, u = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), d = [
 	"summary",
 	"a[href]",
 	"button:enabled",
@@ -163,18 +176,18 @@ var e = {
 	"object",
 	"iframe",
 	"[contenteditable]"
-].join(","), u = (e) => e ? Array.from(e.querySelectorAll(l)).filter((e) => c(e) && e.getAttribute("tabindex") !== "-1") : [], d = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", f = (e, t) => {
+].join(","), f = (e) => e ? Array.from(e.querySelectorAll(d)).filter((e) => u(e) && e.getAttribute("tabindex") !== "-1") : [], p = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", m = (e, t) => {
 	if (e == null || e === "") return t;
 	let n = Number(e);
 	return Number.isFinite(n) ? n : t;
-}, p = (e, t, n) => Math.min(Math.max(e, t), n), m = (e, t) => {
+}, h = (e, t, n) => Math.min(Math.max(e, t), n), g = (e, t) => {
 	let n = null, r = null, i = () => {
 		r && e(...r), n = null;
 	};
 	return (...e) => {
 		r = e, n ||= setTimeout(i, t);
 	};
-}, h = (e, t) => {
+}, _ = (e, t) => {
 	let n = null;
 	return (...r) => {
 		n && clearTimeout(n), n = setTimeout(() => {
@@ -183,4 +196,4 @@ var e = {
 	};
 };
 //#endregion
-export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, p as clamp, r as createRequest, h as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, u as getFocusableElements, d as parseBoolean, f as parseNumber, m as throttle };
+export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, l as bindRovingFocus, h as clamp, r as createRequest, _ as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, f as getFocusableElements, p as parseBoolean, m as parseNumber, g as throttle };

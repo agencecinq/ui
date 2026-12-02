@@ -52,7 +52,7 @@ When adding an event:
 
 1. Add to `events.ts` + rebuild utils
 2. Dispatch with `dispatchEvent` from utils where cancelable
-3. Document in package README + `reference/utils.mdx`
+3. Document in package README + `reference/events.mdx`
 4. Major bump if renaming existing public event
 
 ## Data attributes (host)

@@ -1,0 +1,92 @@
+---
+title: Events
+description: The custom events of CINQ UI components, where to listen to them and how to cancel or defer an action.
+---
+
+CINQ UI components tell the page what they do with custom events. Their names
+ship as constants on `EVENTS`, from [`@agencecinq/utils`](../utils/).
+
+```js
+import { EVENTS } from "@agencecinq/utils";
+
+document.querySelector("cinq-tabs").addEventListener(EVENTS.TABS_ACTIVATE, (event) => {
+  console.log(event.detail);
+});
+```
+
+## Naming
+
+Custom events follow **`{package}:{action}`** in kebab-case:
+
+- `drawer:before-open`, `tabs:activate`, `accordion:open`
+- Constants live on `EVENTS` (e.g. `EVENTS.DRAWER_BEFORE_OPEN` to `"drawer:before-open"`)
+
+Prefer `EVENTS.*` over string literals so renames stay centralized.
+
+## Where to listen
+
+| Target | Packages | Notes |
+| ------ | -------- | ----- |
+| `document.documentElement` | Drawer, Modal, Sheet | Before-hooks (`before-open`, `before-close`), with `bubbles: false`. The dialog's native `toggle` follows the state. |
+| Host custom element | Spinbutton, Switch, Combobox, Window Splitter, Calendar | Listen on the `<cinq-*>` instance. |
+| Panel / tab child (bubbles) | Accordion, Tabs | Fired on `[data-panel]` or `[role="tab"]`. Listen on `<cinq-accordion>` / `<cinq-tabs>` or the child. |
+| Trigger button | Disclosure Button | Fired on the slotted `<button>`. |
+
+## Cancelable hooks
+
+Drawer, Modal and Sheet dispatch a **before** event with
+[`dispatchBeforeEvent`](../utils/#dispatchbeforeevent): `preventDefault()`
+cancels the action, `detail.waitUntil(promise)` defers it. Accordion, Tabs and
+Disclosure Button rely on `preventDefault()` only: when
+[`dispatchEvent`](../utils/#dispatchevent) returns `false`, the component aborts
+the state change.
+
+```js
+document.documentElement.addEventListener(EVENTS.DRAWER_BEFORE_OPEN, (event) => {
+  event.detail.waitUntil(loadBestiary());
+});
+```
+
+## `EVENTS` catalog
+
+Grouped by package. See each component page for payload shapes and examples.
+
+| Constant | Event | Cancelable | Component |
+| -------- | ----- | ---------- | --------- |
+| `DRAWER_BEFORE_OPEN` | `drawer:before-open` | Yes | Drawer |
+| `DRAWER_BEFORE_CLOSE` | `drawer:before-close` | Yes | Drawer |
+| `SHEET_BEFORE_OPEN` | `sheet:before-open` | Yes | Sheet |
+| `SHEET_BEFORE_CLOSE` | `sheet:before-close` | Yes | Sheet |
+| `MODAL_BEFORE_OPEN` | `modal:before-open` | Yes | Modal |
+| `MODAL_BEFORE_CLOSE` | `modal:before-close` | Yes | Modal |
+| `TABS_BEFORE_ACTIVATE` | `tabs:before-activate` | Yes | Tabs |
+| `TABS_ACTIVATE` | `tabs:activate` | No | Tabs |
+| `TABS_DELETE` | `tabs:delete` | No | Tabs |
+| `ACCORDION_OPEN` | `accordion:open` | Yes | Accordion |
+| `ACCORDION_CLOSE` | `accordion:close` | Yes | Accordion |
+| `DISCLOSURE_BUTTON_OPEN` | `disclosure-button:open` | Yes | Disclosure Button |
+| `DISCLOSURE_BUTTON_CLOSE` | `disclosure-button:close` | Yes | Disclosure Button |
+| `DROPZONE_CHANGE` | `dropzone:change` | No | Dropzone |
+| `DROPZONE_REJECT` | `dropzone:reject` | No | Dropzone |
+| `SWITCH_ACTIVATE` | `switch:activate` | Yes | Switch |
+| `SWITCH_DEACTIVATE` | `switch:deactivate` | Yes | Switch |
+| `TOAST_OPEN` | `toast:open` | No | Toast |
+| `TOAST_CLOSE` | `toast:close` | No | Toast |
+| `SPINBUTTON_CHANGE` | `spinbutton:change` | No | Spinbutton |
+| `COMBOBOX_LOADING` | `combobox:loading` | No | Combobox |
+| `COMBOBOX_LOADED` | `combobox:loaded` | No | Combobox |
+| `COMBOBOX_UPDATE` | `combobox:update` | No | Combobox |
+| `COMBOBOX_SUBMIT` | `combobox:submit` | No | Combobox |
+| `COMBOBOX_EMPTY` | `combobox:empty` | No | Combobox |
+| `WINDOWSPLITTER_CHANGE` | `windowsplitter:change` | No | Window Splitter |
+| `SLIDER_CHANGE` | `slider:change` | No | Slider |
+| `SNAKE_EAT` | `snake:eat` | No | Snake |
+| `SNAKE_OVER` | `snake:over` | No | Snake |
+| `SNAKE_REPLAY` | `snake:replay` | No | Snake |
+| `CALENDAR_RENDER` | `calendar:render` | No | Calendar |
+| `CALENDAR_BEFORE_CHANGE` | `calendar:before-change` | Yes | Calendar |
+| `CALENDAR_CHANGE` | `calendar:change` | No | Calendar |
+| `CART_BEFORE_ADD` | `cart:before-add` | Yes | Host apps (Shopify cart) |
+| `CART_BEFORE_UPDATE` | `cart:before-update` | Yes | Host apps (Shopify cart) |
+| `CART_UPDATE` | `cart:update` | No | Host apps (Shopify cart) |
+| `VARIANT_CHANGE` | `variant:change` | No | Host apps (product variants) |
