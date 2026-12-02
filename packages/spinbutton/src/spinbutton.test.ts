@@ -91,4 +91,20 @@ describe("keyboard", () => {
 
     expect(now($input)).toBe("10");
   });
+
+  it("removes the listeners on destroy(), and binds them once after init()", async () => {
+    const $input = mount();
+    const $host = $input.closest("cinq-spinbutton") as HTMLElement & {
+      destroy(): void;
+      init(): void;
+    };
+
+    $host.destroy();
+    await press($input, "{ArrowUp}");
+    expect(now($input)).toBe("10");
+
+    $host.init();
+    await press($input, "{ArrowUp}");
+    expect(now($input)).toBe("11");
+  });
 });

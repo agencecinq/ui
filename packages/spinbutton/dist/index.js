@@ -16,6 +16,7 @@ var o = {
 	};
 	#e;
 	#t = () => {};
+	#n = null;
 	get formatValue() {
 		return this.#e;
 	}
@@ -38,16 +39,18 @@ var o = {
 			min: t !== null && r(t, 0),
 			max: i !== null && r(i, 0),
 			now: s
-		}, this.$input.addEventListener("keydown", this.#r), this.$input.addEventListener("change", this.#n), this.$increase?.addEventListener("click", this.increase), this.$decrease?.addEventListener("click", this.decrease), this.#t = a(() => {
+		}, this.#n = new AbortController();
+		let { signal: c } = this.#n;
+		this.$input.addEventListener("keydown", this.#i, { signal: c }), this.$input.addEventListener("change", this.#r, { signal: c }), this.$increase?.addEventListener("click", this.increase, { signal: c }), this.$decrease?.addEventListener("click", this.decrease, { signal: c }), this.#t = a(() => {
 			n(this, e.SPINBUTTON_CHANGE, { value: this.value.now });
 		}, this.options.delay);
 	}
-	#n = ({ target: e }) => {
+	#r = ({ target: e }) => {
 		if (!(e instanceof HTMLInputElement)) return;
 		let { value: t } = e;
 		this.setValue(r(t, this.value.now));
 	};
-	#r = (e) => {
+	#i = (e) => {
 		let { step: t } = this.options, { now: n, min: r, max: a } = this.value, o = i(e, {
 			value: n,
 			step: t,
@@ -83,7 +86,7 @@ var o = {
 		n && this.#t();
 	}
 	destroy() {
-		this.$input?.removeEventListener("keydown", this.#r), this.$input?.removeEventListener("change", this.#n), this.$increase?.removeEventListener("click", this.increase), this.$decrease?.removeEventListener("click", this.decrease), this.#t = () => {};
+		this.#n?.abort(), this.#n = null, this.#t = () => {};
 	}
 };
 customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", s);

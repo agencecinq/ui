@@ -14,6 +14,8 @@ export class DualScroll extends HTMLElement {
   #left: HTMLElement | null = null;
   #right: HTMLElement | null = null;
   #resizeObserver: ResizeObserver | null = null;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
   #rafId = 0;
   #active = false;
   #touchActive = false;
@@ -104,24 +106,32 @@ export class DualScroll extends HTMLElement {
     }
 
     this.#active = true;
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
 
     window.addEventListener("wheel", this.#handleWindowWheel, {
       passive: false,
+      signal,
     });
     this.addEventListener("touchstart", this.#handleTouchStart, {
       passive: false,
+      signal,
     });
     document.addEventListener("touchmove", this.#handleDocumentTouchMove, {
       passive: false,
       capture: true,
+      signal,
     });
     document.addEventListener("touchend", this.#handleDocumentTouchEnd, {
       passive: true,
       capture: true,
+      signal,
     });
     document.addEventListener("touchcancel", this.#handleDocumentTouchEnd, {
       passive: true,
       capture: true,
+      signal,
     });
 
     this.#resizeObserver = new ResizeObserver(() => this.sync());
@@ -146,18 +156,8 @@ export class DualScroll extends HTMLElement {
       this.#rafId = 0;
     }
 
-    window.removeEventListener("wheel", this.#handleWindowWheel);
-    this.removeEventListener("touchstart", this.#handleTouchStart);
-    document.removeEventListener("touchmove", this.#handleDocumentTouchMove, {
-      capture: true,
-    });
-    document.removeEventListener("touchend", this.#handleDocumentTouchEnd, {
-      capture: true,
-    });
-    document.removeEventListener("touchcancel", this.#handleDocumentTouchEnd, {
-      capture: true,
-    });
-    this.#touchActive = false;
+    this.#controller?.abort();
+    this.#controller = null;
 
     this.#resizeObserver.disconnect();
     this.#resizeObserver = null;

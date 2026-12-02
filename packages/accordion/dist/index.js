@@ -86,6 +86,7 @@ var o = (e) => {
 	panels = [];
 	current = 0;
 	options = { ...u };
+	#e = null;
 	connectedCallback() {
 		this.init();
 	}
@@ -99,21 +100,23 @@ var o = (e) => {
 		}, this.panels = [...this.querySelectorAll("[data-panel]")].filter((e) => e.closest("cinq-accordion") === this).map((e, t) => {
 			let n = new l(e, t);
 			return n.init(), n;
-		}), this.addEventListener(e.ACCORDION_OPEN, this.#e), this.addEventListener("keydown", this.#n), this.options.hash && (window.addEventListener("hashchange", this.#t), this.#t());
+		}), this.#e = new AbortController();
+		let { signal: t } = this.#e;
+		this.addEventListener(e.ACCORDION_OPEN, this.#t, { signal: t }), this.addEventListener("keydown", this.#r, { signal: t }), this.options.hash && (window.addEventListener("hashchange", this.#n, { signal: t }), this.#n());
 	}
 	closeAll() {
 		this.panels.forEach((e) => e.close(!1));
 	}
 	destroy() {
-		this.removeEventListener(e.ACCORDION_OPEN, this.#e), this.removeEventListener("keydown", this.#n), window.removeEventListener("hashchange", this.#t), this.panels.forEach((e) => e.destroy()), this.panels = [];
+		this.#e?.abort(), this.#e = null, this.panels.forEach((e) => e.destroy()), this.panels = [];
 	}
-	#e = (e) => {
+	#t = (e) => {
 		let { el: t, index: n } = e.detail;
 		t.closest("cinq-accordion") === this && (this.current = n, !this.options.multiselectable && this.panels.forEach((e, t) => {
 			t !== n && e.close(!1);
 		}));
 	};
-	#t = () => {
+	#n = () => {
 		let e = c();
 		e && this.panels.forEach((t, n) => {
 			t.$body && t.$body.id === e && (this.current = n, this.panels.forEach((e, t) => {
@@ -121,7 +124,7 @@ var o = (e) => {
 			}), t.openPanel(!1));
 		});
 	};
-	#n = (e) => {
+	#r = (e) => {
 		let t = e.target, n = this.panels.flatMap(({ $button: e }) => e ? [e] : []), i = n.findIndex((e) => e.contains(t));
 		i < 0 || (this.current = r(e, n, i) ?? i);
 	};

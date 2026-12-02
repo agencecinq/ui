@@ -29,6 +29,8 @@ export class Spinbutton extends HTMLElement {
 
   #formatValue?: FormatValue;
   #dispatchChange: () => void = () => { };
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
 
   get formatValue(): FormatValue | undefined {
     return this.#formatValue;
@@ -95,10 +97,14 @@ export class Spinbutton extends HTMLElement {
       now,
     };
 
-    this.$input.addEventListener("keydown", this.#handleKeydown);
-    this.$input.addEventListener("change", this.#handleChange);
-    this.$increase?.addEventListener("click", this.increase);
-    this.$decrease?.addEventListener("click", this.decrease);
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.$input.addEventListener("keydown", this.#handleKeydown, { signal });
+    this.$input.addEventListener("change", this.#handleChange, { signal });
+    this.$increase?.addEventListener("click", this.increase, { signal });
+    this.$decrease?.addEventListener("click", this.decrease, { signal });
 
     this.#dispatchChange = throttle(() => {
       dispatchEvent(this, EVENTS.SPINBUTTON_CHANGE, { value: this.value.now });
@@ -196,10 +202,8 @@ export class Spinbutton extends HTMLElement {
   }
 
   destroy(): void {
-    this.$input?.removeEventListener("keydown", this.#handleKeydown);
-    this.$input?.removeEventListener("change", this.#handleChange);
-    this.$increase?.removeEventListener("click", this.increase);
-    this.$decrease?.removeEventListener("click", this.decrease);
+    this.#controller?.abort();
+    this.#controller = null;
     this.#dispatchChange = () => { };
   }
 }

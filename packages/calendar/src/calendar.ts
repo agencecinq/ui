@@ -116,6 +116,8 @@ export class Calendar extends HTMLElement {
   current: Current = { month: 0, year: 0, day: null };
 
   #keyboard: Keyboard | null = null;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
   #internals = this.attachInternals();
   #defaultPicked: string[] | null = null;
   /** `calendar:before-change` promises not settled yet. */
@@ -240,24 +242,27 @@ export class Calendar extends HTMLElement {
     this.#defaultPicked ??= [...this.picked];
 
     this.render();
-    this.addEventListener("click", this.#handleClick);
-    this.addEventListener("command", this.#handleCommand);
-    this.$body.addEventListener("focusin", this.#handleFocusin);
+    this.#controller = new AbortController();
 
-    this.#keyboard.attach();
+    const { signal } = this.#controller;
+
+    this.addEventListener("click", this.#handleClick, { signal });
+    this.addEventListener("command", this.#handleCommand, { signal });
+    this.$body.addEventListener("focusin", this.#handleFocusin, { signal });
+
+    this.#keyboard.attach(signal);
 
     if (this.options.mode === "range") {
-      this.$body.addEventListener("mousemove", this.#handleMousemove, false);
+      this.$body.addEventListener("mousemove", this.#handleMousemove, {
+        signal,
+      });
     }
   }
 
   /** Unbind and empty the grid. A destroyed calendar no longer renders nor blocks its form. */
   destroy(): void {
-    this.removeEventListener("click", this.#handleClick);
-    this.removeEventListener("command", this.#handleCommand);
-    this.$body?.removeEventListener("focusin", this.#handleFocusin);
-    this.$body?.removeEventListener("mousemove", this.#handleMousemove, false);
-    this.#keyboard?.detach();
+    this.#controller?.abort();
+    this.#controller = null;
 
     this.reset();
     this.#internals.setValidity({});

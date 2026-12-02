@@ -28,6 +28,7 @@ var i = class extends HTMLElement {
 	$label = null;
 	$input = null;
 	#e = 0;
+	#t = null;
 	connectedCallback() {
 		this.init();
 	}
@@ -38,10 +39,12 @@ var i = class extends HTMLElement {
 		this.$label = this.querySelector("label");
 		let e = this.$label?.control, t = this.querySelector("input[type=\"file\"]") ?? (e instanceof HTMLInputElement ? e : null);
 		if (!t || t.type !== "file") throw Error("cinq-dropzone: needs an input[type=\"file\"] inside, or a label[for] pointing to one.");
-		this.$input = t, this.addEventListener("dragenter", this.#n), this.addEventListener("dragover", this.#r), this.addEventListener("dragleave", this.#i), this.addEventListener("drop", this.#a), this.$input.addEventListener("change", this.#o);
+		this.$input = t, this.#t = new AbortController();
+		let { signal: n } = this.#t;
+		this.addEventListener("dragenter", this.#r, { signal: n }), this.addEventListener("dragover", this.#i, { signal: n }), this.addEventListener("dragleave", this.#a, { signal: n }), this.addEventListener("drop", this.#o, { signal: n }), this.$input.addEventListener("change", this.#s, { signal: n });
 	}
 	destroy() {
-		this.removeEventListener("dragenter", this.#n), this.removeEventListener("dragover", this.#r), this.removeEventListener("dragleave", this.#i), this.removeEventListener("drop", this.#a), this.$input?.removeEventListener("change", this.#o), this.#l();
+		this.#t?.abort(), this.#t = null, this.#u();
 	}
 	get maxSize() {
 		let e = Number(this.getAttribute("data-max-size"));
@@ -51,32 +54,32 @@ var i = class extends HTMLElement {
 		return Array.from(this.$input?.files ?? []);
 	}
 	clear() {
-		this.$input && (this.$input.value = "", this.#c());
+		this.$input && (this.$input.value = "", this.#l());
 	}
-	#t(e) {
+	#n(e) {
 		return Array.from(e.dataTransfer?.types ?? []).includes("Files") && !this.$input?.disabled;
 	}
-	#n = (e) => {
-		this.#t(e) && (e.preventDefault(), this.#e += 1, this.toggleAttribute("dragover", !0));
-	};
 	#r = (e) => {
-		this.#t(e) && (e.preventDefault(), e.dataTransfer && (e.dataTransfer.dropEffect = "copy"));
+		this.#n(e) && (e.preventDefault(), this.#e += 1, this.toggleAttribute("dragover", !0));
 	};
-	#i = () => {
-		this.#e = Math.max(0, this.#e - 1), this.#e || this.#l();
+	#i = (e) => {
+		this.#n(e) && (e.preventDefault(), e.dataTransfer && (e.dataTransfer.dropEffect = "copy"));
 	};
-	#a = (e) => {
+	#a = () => {
+		this.#e = Math.max(0, this.#e - 1), this.#e || this.#u();
+	};
+	#o = (e) => {
 		let t = Array.from(e.dataTransfer?.files ?? []);
-		if (this.#l(), !this.$input || !this.#t(e) || !t.length) return;
+		if (this.#u(), !this.$input || !this.#n(e) || !t.length) return;
 		e.preventDefault();
-		let { accepted: n } = this.#s(t);
+		let { accepted: n } = this.#c(t);
 		if (!n.length) return;
 		let r = new DataTransfer();
-		n.forEach((e) => r.items.add(e)), this.$input.files = r.files, this.#c();
+		n.forEach((e) => r.items.add(e)), this.$input.files = r.files, this.#l();
 	};
-	#o = () => {
+	#s = () => {
 		if (!this.$input) return;
-		let { accepted: n, rejected: r } = this.#s(this.files);
+		let { accepted: n, rejected: r } = this.#c(this.files);
 		if (r.length) {
 			let e = new DataTransfer();
 			n.forEach((t) => e.items.add(t)), this.$input.files = e.files;
@@ -86,7 +89,7 @@ var i = class extends HTMLElement {
 			$input: this.$input
 		}, { cancelable: !1 });
 	};
-	#s(n) {
+	#c(n) {
 		let i = this.$input, a = r(n, {
 			accept: i.accept,
 			maxSize: this.maxSize,
@@ -97,10 +100,10 @@ var i = class extends HTMLElement {
 			$input: i
 		}, { cancelable: !1 }), a;
 	}
-	#c() {
+	#l() {
 		this.$input && (this.$input.dispatchEvent(new Event("input", { bubbles: !0 })), this.$input.dispatchEvent(new Event("change", { bubbles: !0 })));
 	}
-	#l() {
+	#u() {
 		this.#e = 0, this.removeAttribute("dragover");
 	}
 };

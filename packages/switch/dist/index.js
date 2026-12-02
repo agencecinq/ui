@@ -5,6 +5,7 @@ var n = class extends HTMLElement {
 	static observedAttributes = ["aria-checked", "value"];
 	#e = this.attachInternals();
 	#t = null;
+	#n = null;
 	connectedCallback() {
 		this.init();
 	}
@@ -12,16 +13,18 @@ var n = class extends HTMLElement {
 		this.destroy();
 	}
 	init() {
-		this.#t ??= this.checked, this.addEventListener("click", this.#n), this.addEventListener("keydown", this.#r);
+		this.#t ??= this.checked, this.#n = new AbortController();
+		let { signal: e } = this.#n;
+		this.addEventListener("click", this.#r, { signal: e }), this.addEventListener("keydown", this.#i, { signal: e });
 	}
 	attributeChangedCallback() {
-		this.#o();
+		this.#s();
 	}
 	formResetCallback() {
-		this.#a(this.#t ?? !1);
+		this.#o(this.#t ?? !1);
 	}
 	formStateRestoreCallback(e) {
-		this.#a(e === "true");
+		this.#o(e === "true");
 	}
 	get value() {
 		return this.getAttribute("value") ?? "on";
@@ -36,27 +39,27 @@ var n = class extends HTMLElement {
 		return this.disabled ? !1 : this.checked ? this.deactivate() : this.activate();
 	}
 	activate(n = !0) {
-		return this.disabled || this.checked || n && !t(this, e.SWITCH_ACTIVATE, this.#i) ? !1 : (this.#a(!0), !0);
+		return this.disabled || this.checked || n && !t(this, e.SWITCH_ACTIVATE, this.#a) ? !1 : (this.#o(!0), !0);
 	}
 	deactivate(n = !0) {
-		return this.disabled || !this.checked || n && !t(this, e.SWITCH_DEACTIVATE, this.#i) ? !1 : (this.#a(!1), !0);
+		return this.disabled || !this.checked || n && !t(this, e.SWITCH_DEACTIVATE, this.#a) ? !1 : (this.#o(!1), !0);
 	}
 	destroy() {
-		this.removeEventListener("click", this.#n), this.removeEventListener("keydown", this.#r);
+		this.#n?.abort(), this.#n = null;
 	}
-	#n = (e) => {
+	#r = (e) => {
 		this.disabled || e.detail !== 0 && this.toggle();
 	};
-	#r = (e) => {
+	#i = (e) => {
 		this.disabled || (e.key === " " || e.key === "Enter") && (e.preventDefault(), this.toggle());
 	};
-	get #i() {
+	get #a() {
 		return { el: this };
 	}
-	#a(e) {
+	#o(e) {
 		this.setAttribute("aria-checked", e.toString());
 	}
-	#o() {
+	#s() {
 		let e = this.checked ? this.value : null, t = this.checked.toString();
 		this.#e.setFormValue(e, t);
 	}

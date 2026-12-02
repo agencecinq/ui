@@ -14,6 +14,8 @@ export class Pixelate extends HTMLElement {
 
   #context: CanvasRenderingContext2D | null = null;
   #resizeObserver: ResizeObserver | null = null;
+  /** Removes the listeners. */
+  #controller: AbortController | null = null;
   #rafId = 0;
   #handleLoad = this.sync.bind(this);
 
@@ -61,7 +63,10 @@ export class Pixelate extends HTMLElement {
 
     this.#context = this.$canvas.getContext("2d");
 
-    this.$img.addEventListener("load", this.#handleLoad);
+    this.#controller = new AbortController();
+    this.$img.addEventListener("load", this.#handleLoad, {
+      signal: this.#controller.signal,
+    });
 
     if (this.$img.complete) {
       this.sync();
@@ -79,7 +84,8 @@ export class Pixelate extends HTMLElement {
       return;
     }
 
-    this.$img?.removeEventListener("load", this.#handleLoad);
+    this.#controller?.abort();
+    this.#controller = null;
     this.#resizeObserver.disconnect();
     this.#resizeObserver = null;
     this.#cancel();

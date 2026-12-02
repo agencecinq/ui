@@ -62,11 +62,8 @@ var p = class {
 		let n = (e) => t.find((t) => t.getAttribute("data-day") === e), r = this.host.current.day && (n(this.host.current.day) || n(this.dayInView())) || t.find((e) => this.host.picked.includes(e.getAttribute("data-day") || "")) || n(this.host.day) || t[0];
 		this.setFocusDay(r, { focus: e });
 	}
-	attach() {
-		this.host.$body?.addEventListener("keydown", this.#e, !1);
-	}
-	detach() {
-		this.host.$body?.removeEventListener("keydown", this.#e, !1);
+	attach(e) {
+		this.host.$body?.addEventListener("keydown", this.#e, { signal: e });
 	}
 	#e = (e) => {
 		let t = e.target.closest("[data-day]");
@@ -152,9 +149,10 @@ var p = class {
 		day: null
 	};
 	#e = null;
-	#t = this.attachInternals();
-	#n = null;
-	#r = 0;
+	#t = null;
+	#n = this.attachInternals();
+	#r = null;
+	#i = 0;
 	$body = null;
 	$title = null;
 	picked = [];
@@ -165,16 +163,16 @@ var p = class {
 		this.destroy();
 	}
 	get validity() {
-		return this.#t.validity;
+		return this.#n.validity;
 	}
 	get validationMessage() {
-		return this.#t.validationMessage;
+		return this.#n.validationMessage;
 	}
 	checkValidity() {
-		return this.#t.checkValidity();
+		return this.#n.checkValidity();
 	}
 	reportValidity() {
-		return this.#t.reportValidity();
+		return this.#n.reportValidity();
 	}
 	attributeChangedCallback(e, t, n) {
 		this.$body && t !== n && this.render();
@@ -183,22 +181,22 @@ var p = class {
 		this.$body && this.render();
 	}
 	formResetCallback() {
-		this.setPicked([...this.#n ?? []], !1);
+		this.setPicked([...this.#r ?? []], !1);
 	}
 	formStateRestoreCallback(e) {
 		this.setPicked(e ? e.split(",") : [], !1);
 	}
-	#i() {
+	#a() {
 		let e = g(this) || navigator.language;
 		return {
 			locale: e,
 			firstDay: i(this.getAttribute("first-day"), u(e))
 		};
 	}
-	#a() {
+	#o() {
 		return {
 			mode: this.getAttribute("mode") || "single",
-			...this.#i(),
+			...this.#a(),
 			buttonClass: this.getAttribute("button-class") || "",
 			deselectable: r(this.getAttribute("deselectable"), !1),
 			name: this.getAttribute("name") || void 0
@@ -206,52 +204,54 @@ var p = class {
 	}
 	init() {
 		let e = /* @__PURE__ */ new Date();
-		if (this.today = new Date(e.getFullYear(), e.getMonth(), e.getDate()), this.day = a(this.today), this.options = this.#a(), this.current = {
+		if (this.today = new Date(e.getFullYear(), e.getMonth(), e.getDate()), this.day = a(this.today), this.options = this.#o(), this.current = {
 			month: i(this.getAttribute("data-month"), this.today.getMonth()),
 			year: i(this.getAttribute("data-year"), this.today.getFullYear()),
 			day: null
 		}, this.$title = this.querySelector("[aria-live]"), this.$body = this.querySelector("[role=\"grid\"] tbody"), !this.$body) throw Error("Calendar: [role=\"grid\"] tbody not found");
-		this.#e = new p(this), this.picked = JSON.parse(this.getAttribute("data-picked") || "[]"), this.#n ??= [...this.picked], this.render(), this.addEventListener("click", this.#f), this.addEventListener("command", this.#p), this.$body.addEventListener("focusin", this.#m), this.#e.attach(), this.options.mode === "range" && this.$body.addEventListener("mousemove", this.#h, !1);
+		this.#e = new p(this), this.picked = JSON.parse(this.getAttribute("data-picked") || "[]"), this.#r ??= [...this.picked], this.render(), this.#t = new AbortController();
+		let { signal: t } = this.#t;
+		this.addEventListener("click", this.#p, { signal: t }), this.addEventListener("command", this.#m, { signal: t }), this.$body.addEventListener("focusin", this.#h, { signal: t }), this.#e.attach(t), this.options.mode === "range" && this.$body.addEventListener("mousemove", this.#g, { signal: t });
 	}
 	destroy() {
-		this.removeEventListener("click", this.#f), this.removeEventListener("command", this.#p), this.$body?.removeEventListener("focusin", this.#m), this.$body?.removeEventListener("mousemove", this.#h, !1), this.#e?.detach(), this.reset(), this.#t.setValidity({}), this.#t.states.clear(), this.#e = null, this.$body = null, this.$title = null;
+		this.#t?.abort(), this.#t = null, this.reset(), this.#n.setValidity({}), this.#n.states.clear(), this.#e = null, this.$body = null, this.$title = null;
 	}
 	move(e, { focus: t = !0 } = {}) {
 		let { year: n, month: r } = this.current, i = new Date(n, r + e, 1);
 		this.current.year = i.getFullYear(), this.current.month = i.getMonth(), this.render({ focus: t });
 	}
 	setPicked(e, t = !0) {
-		this.picked = e, this.setAttribute("data-picked", JSON.stringify(this.picked)), this.#c(), this.#u(), t && this.#o();
+		this.picked = e, this.setAttribute("data-picked", JSON.stringify(this.picked)), this.#l(), this.#d(), t && this.#s();
 	}
-	#o() {
+	#s() {
 		n(this, e.CALENDAR_CHANGE, {
 			values: this.picked,
 			name: this.options.name
 		}, { cancelable: !1 });
 	}
-	#s(e) {
+	#c(e) {
 		let t = this.getAttribute("min"), n = this.getAttribute("max");
 		return this.matches(":disabled") || !!t && e < t || !!n && e > n;
 	}
-	#c() {
+	#l() {
 		let [e, t] = this.picked, n = this.options.mode === "range", r = n && this.picked.length === 2;
 		this.$body?.querySelectorAll("[data-day]").forEach((i) => {
 			let a = i.getAttribute("data-day"), o = r && s(a, e, t), c = i.closest("td");
 			o || this.picked.includes(a) ? c?.setAttribute("aria-selected", "true") : c?.removeAttribute("aria-selected"), c?.toggleAttribute("data-range", o), c?.toggleAttribute("data-start", n && a === e), c?.toggleAttribute("data-end", r && a === t);
-		}), this.#l();
+		}), this.#u();
 	}
-	#l() {
+	#u() {
 		let { length: e } = this.picked, t = {
 			empty: e === 0,
 			picking: this.options.mode === "range" && e === 1,
-			pending: this.#r > 0
+			pending: this.#i > 0
 		};
-		for (let [e, n] of Object.entries(t)) n ? this.#t.states.add(e) : this.#t.states.delete(e);
+		for (let [e, n] of Object.entries(t)) n ? this.#n.states.add(e) : this.#n.states.delete(e);
 	}
-	#u() {
+	#d() {
 		let e = this.picked.join(","), t = this.getAttribute("min") ?? "", n = this.getAttribute("max") ?? "", r = this.options.mode === "range" ? 2 : 1, i = this.$body?.querySelector("[data-day][tabindex=\"0\"]") ?? void 0;
-		if (this.#t.setFormValue(e || null, e), this.hasAttribute("required") && this.picked.length < r) return this.#t.setValidity({ valueMissing: !0 }, m({ required: !0 }), i);
-		if (r === 2 && this.picked.length === 1) return this.#t.setValidity({ badInput: !0 }, m({ required: !0 }), i);
+		if (this.#n.setFormValue(e || null, e), this.hasAttribute("required") && this.picked.length < r) return this.#n.setValidity({ valueMissing: !0 }, m({ required: !0 }), i);
+		if (r === 2 && this.picked.length === 1) return this.#n.setValidity({ badInput: !0 }, m({ required: !0 }), i);
 		let a = this.picked.find((e) => t && e < t), o = this.picked.find((e) => n && e > n), s = a ? m({
 			min: t,
 			value: a
@@ -259,20 +259,20 @@ var p = class {
 			max: n,
 			value: o
 		}) : "";
-		if (s) return this.#t.setValidity({ rangeUnderflow: !0 }, s, i);
-		if (c) return this.#t.setValidity({ rangeOverflow: !0 }, c, i);
-		this.#t.setValidity({});
+		if (s) return this.#n.setValidity({ rangeUnderflow: !0 }, s, i);
+		if (c) return this.#n.setValidity({ rangeOverflow: !0 }, c, i);
+		this.#n.setValidity({});
 	}
-	#d(e) {
+	#f(e) {
 		let { mode: t, deselectable: n } = this.options, r = this.picked.includes(e);
 		return t === "multiple" ? r ? this.picked.filter((t) => t !== e) : [...this.picked, e].sort() : t === "range" ? this.picked.length === 1 ? [this.picked[0], e].sort() : [e] : r && n ? [] : [e];
 	}
-	#f = (n) => {
+	#p = (n) => {
 		let { target: r } = n;
 		if (!(r instanceof Element)) return;
 		let i = r.closest("[data-day]"), a = i?.getAttribute("data-day");
-		if (!i || !a || !this.$body?.contains(i) || i.getAttribute("aria-disabled") === "true" || this.#s(a)) return;
-		let o = this.#d(a);
+		if (!i || !a || !this.$body?.contains(i) || i.getAttribute("aria-disabled") === "true" || this.#c(a)) return;
+		let o = this.#f(a);
 		if (this.#e?.setFocusDay(i, { focus: !1 }), o.join() === this.picked.join()) return;
 		let s = this.picked.join(), c = (e) => {
 			e && this.picked.join() === s && this.setPicked(o);
@@ -281,29 +281,29 @@ var p = class {
 			name: this.options.name
 		});
 		if (typeof l == "boolean") return c(l);
-		this.#r += 1, this.#l(), l.then((e) => {
-			--this.#r, this.#l(), c(e);
+		this.#i += 1, this.#u(), l.then((e) => {
+			--this.#i, this.#u(), c(e);
 		});
 	};
-	#p = (e) => {
+	#m = (e) => {
 		let t = h[e.command];
 		t && this.move(t, { focus: !1 });
 	};
 	previewRange(e) {
 		if (this.options.mode !== "range" || this.picked.length !== 1 || !this.$body) return;
 		let t = this.$body.querySelector(`[data-day="${e}"]`);
-		if (!t || t.getAttribute("aria-disabled") === "true" || this.#s(e)) return;
+		if (!t || t.getAttribute("aria-disabled") === "true" || this.#c(e)) return;
 		let [n, r] = [this.picked[0], e].sort();
 		this.$body.querySelectorAll("[data-day]").forEach((e) => {
 			let t = e.getAttribute("data-day"), i = e.closest("td");
 			i?.toggleAttribute("data-range", s(t, n, r)), i?.toggleAttribute("data-start", t === n), i?.toggleAttribute("data-end", t === r);
 		});
 	}
-	#m = (e) => {
-		let t = e.target.closest("[data-day]");
-		t && this.$body?.contains(t) && this.#e?.setFocusDay(t, { focus: !1 }), this.#u();
-	};
 	#h = (e) => {
+		let t = e.target.closest("[data-day]");
+		t && this.$body?.contains(t) && this.#e?.setFocusDay(t, { focus: !1 }), this.#d();
+	};
+	#g = (e) => {
 		let t = e.target.closest("[data-day]"), n = t?.getAttribute("data-day");
 		t && n && this.$body?.contains(t) && this.previewRange(n);
 	};
@@ -345,7 +345,7 @@ var p = class {
 					let e = a(f);
 					p.innerHTML = _(e, i.format(o), n, {
 						label: r.format(f),
-						disabled: this.#s(e),
+						disabled: this.#c(e),
 						current: e === this.day,
 						tabIndex: -1
 					}), u.appendChild(p), o += 1;
@@ -353,17 +353,17 @@ var p = class {
 			}
 			u.childNodes.length && this.$body.appendChild(u);
 		}
-		this.#c();
+		this.#l();
 	}
 	reset() {
 		this.$body && (this.$body.innerHTML = "");
 	}
 	render({ focus: t = !1 } = {}) {
 		let { activeElement: r } = this.getRootNode(), i = !!this.$body?.contains(r);
-		Object.assign(this.options, this.#i()), this.reset(), this.renderDays(), this.renderHeader(this.current.year, this.current.month), this.renderCalendar(this.current.year, this.current.month), n(this, e.CALENDAR_RENDER, {
+		Object.assign(this.options, this.#a()), this.reset(), this.renderDays(), this.renderHeader(this.current.year, this.current.month), this.renderCalendar(this.current.year, this.current.month), n(this, e.CALENDAR_RENDER, {
 			year: this.current.year,
 			month: this.current.month
-		}, { cancelable: !1 }), this.#e?.sync({ focus: t || i }), this.#u();
+		}, { cancelable: !1 }), this.#e?.sync({ focus: t || i }), this.#d();
 	}
 };
 customElements.get("cinq-calendar") || customElements.define("cinq-calendar", v);
