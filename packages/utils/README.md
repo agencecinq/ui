@@ -17,7 +17,7 @@ The name of an export tells what it returns and how long it acts.
 | ---- | ---- | ------- |
 | `bind*(element, { signal, ... })` | Behavior: binds to an element until `signal` aborts. | `bindDrag`, `bindDialogDismiss`, `bindRovingFocus`, `bindUntilFound` |
 | `create*(...)` | Creates a function or an object that keeps a state, without touching the DOM. | `createRequest` |
-| verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements`, `setExpanded` |
+| verb + object | Acts once on the DOM. | `dispatchEvent`, `dispatchBeforeEvent`, `focusByKey`, `getFocusableElements`, `setExpanded`, `stepByKey` |
 | `parse*` | Reads an attribute as a value. | `parseBoolean`, `parseNumber` |
 | common name | Computes a value or wraps a function. | `clamp`, `throttle`, `debounce` |
 
@@ -325,6 +325,56 @@ $tablist.addEventListener("keydown", (event) => {
 
   if (index !== -1) {
     focusByKey(event, $tabs, index);
+  }
+});
+```
+
+## Range keys
+
+`stepByKey(event, options)` gives the value a key sets on a range control, such
+as a slider, a spinbutton or a window splitter, or `undefined` for a key left to
+the browser. Type: `StepByKeyOptions`.
+
+| Option | Role |
+| ------ | ---- |
+| `value` | The current value. |
+| `step` | The amount an arrow key adds or removes. |
+| `page` | The amount Page Up adds and Page Down removes. |
+| `min` | Optional. The value Home sets, and the lowest value. |
+| `max` | Optional. The value End sets, and the highest value. |
+| `arrows` | The arrow keys that step the value, `1` to add a step, `-1` to remove one. |
+
+- **Bounds**: the value stays between `min` and `max`. Without `min`, Home is
+  left to the browser, and the same goes for `max` and End.
+- **Arrows**: an arrow key missing from `arrows` is left to the browser, so
+  Left and Right still move the caret in a text field. The caller picks the
+  directions, to swap Left and Right in a right-to-left slider, or to make Down
+  move a separator down.
+- **Keys**: it cancels the default action of the keys it handles, so the page
+  does not scroll, and leaves the keys pressed with Alt, Ctrl or Meta to the
+  browser. Shift is the caller's: pass the page as `step` to move further.
+
+```js
+import { stepByKey } from "@agencecinq/utils";
+
+$thumb.addEventListener("keydown", (event) => {
+  const rtl = $thumb.matches(":dir(rtl)");
+  const value = stepByKey(event, {
+    value: Number($thumb.ariaValueNow),
+    step: 1,
+    page: 10,
+    min: 0,
+    max: 100,
+    arrows: {
+      ArrowUp: 1,
+      ArrowDown: -1,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+    },
+  });
+
+  if (value !== undefined) {
+    $thumb.ariaValueNow = value.toString();
   }
 });
 ```

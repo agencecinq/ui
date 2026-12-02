@@ -1,14 +1,14 @@
-import { EVENTS as e, clamp as t, dispatchEvent as n, parseNumber as r, throttle as i } from "@agencecinq/utils";
+import { EVENTS as e, clamp as t, dispatchEvent as n, parseNumber as r, stepByKey as i, throttle as a } from "@agencecinq/utils";
 //#region src/spinbutton.ts
-var a = {
+var o = {
 	step: 1,
 	delay: 100
-}, o = class extends HTMLElement {
+}, s = class extends HTMLElement {
 	$input = null;
 	$increase = null;
 	$decrease = null;
 	$live = null;
-	options = { ...a };
+	options = { ...o };
 	value = {
 		min: !1,
 		max: !1,
@@ -32,13 +32,13 @@ var a = {
 	}
 	init() {
 		if (this.$input = this.querySelector("input"), !this.$input) throw Error("Spinbutton must have an input element");
-		this.$increase = this.querySelector("button[name=\"increase\"]"), this.$decrease = this.querySelector("button[name=\"decrease\"]"), this.$live = this.querySelector("[aria-live]"), this.options.step = r(this.getAttribute("data-step"), a.step), this.options.delay = r(this.getAttribute("data-delay"), a.delay);
-		let t = this.$input.getAttribute("aria-valuemin"), o = this.$input.getAttribute("aria-valuemax"), s = r(this.$input.getAttribute("aria-valuenow"), 0);
+		this.$increase = this.querySelector("button[name=\"increase\"]"), this.$decrease = this.querySelector("button[name=\"decrease\"]"), this.$live = this.querySelector("[aria-live]"), this.options.step = r(this.getAttribute("data-step"), o.step), this.options.delay = r(this.getAttribute("data-delay"), o.delay);
+		let t = this.$input.getAttribute("aria-valuemin"), i = this.$input.getAttribute("aria-valuemax"), s = r(this.$input.getAttribute("aria-valuenow"), 0);
 		this.value = {
 			min: t !== null && r(t, 0),
-			max: o !== null && r(o, 0),
+			max: i !== null && r(i, 0),
 			now: s
-		}, this.$input.addEventListener("keydown", this.#r), this.$input.addEventListener("change", this.#n), this.$increase?.addEventListener("click", this.increase), this.$decrease?.addEventListener("click", this.decrease), this.#t = i(() => {
+		}, this.$input.addEventListener("keydown", this.#r), this.$input.addEventListener("change", this.#n), this.$increase?.addEventListener("click", this.increase), this.$decrease?.addEventListener("click", this.decrease), this.#t = a(() => {
 			n(this, e.SPINBUTTON_CHANGE, { value: this.value.now });
 		}, this.options.delay);
 	}
@@ -48,15 +48,18 @@ var a = {
 		this.setValue(r(t, this.value.now));
 	};
 	#r = (e) => {
-		let { step: t } = this.options, n = {
-			ArrowUp: () => this.setValue(this.value.now + t),
-			ArrowDown: () => this.setValue(this.value.now - t),
-			PageUp: () => this.setValue(this.value.now + t * 5),
-			PageDown: () => this.setValue(this.value.now - t * 5),
-			Home: () => this.value.min !== !1 && this.setValue(this.value.min),
-			End: () => this.value.max !== !1 && this.setValue(this.value.max)
-		}[e.key];
-		n && (e.preventDefault(), n());
+		let { step: t } = this.options, { now: n, min: r, max: a } = this.value, o = i(e, {
+			value: n,
+			step: t,
+			page: t * 5,
+			min: r === !1 ? void 0 : r,
+			max: a === !1 ? void 0 : a,
+			arrows: {
+				ArrowUp: 1,
+				ArrowDown: -1
+			}
+		});
+		o !== void 0 && this.setValue(o);
 	};
 	decrease = () => {
 		this.setValue(this.value.now - this.options.step);
@@ -83,6 +86,6 @@ var a = {
 		this.$input?.removeEventListener("keydown", this.#r), this.$input?.removeEventListener("change", this.#n), this.$increase?.removeEventListener("click", this.increase), this.$decrease?.removeEventListener("click", this.decrease), this.#t = () => {};
 	}
 };
-customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", o);
+customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", s);
 //#endregion
-export { o as Spinbutton };
+export { s as Spinbutton };

@@ -1,4 +1,9 @@
-import { bindDrag, parseNumber, type Drag } from "@agencecinq/utils";
+import {
+  bindDrag,
+  parseNumber,
+  type Drag,
+  type StepByKeyOptions,
+} from "@agencecinq/utils";
 import type { FormatValue } from "./types.js";
 
 /**
@@ -64,6 +69,18 @@ export abstract class SliderBase extends HTMLElement {
   /** `true` when `orientation === "vertical"`. */
   protected get isVertical(): boolean {
     return this.orientation === "vertical";
+  }
+
+  /**
+   * The arrow keys that step a thumb: Up and Right add a step, Down and Left
+   * remove one. Left and Right swap on a horizontal right-to-left slider.
+   */
+  protected get arrows(): StepByKeyOptions["arrows"] {
+    if (this.isRtl && !this.isVertical) {
+      return { ArrowUp: 1, ArrowLeft: 1, ArrowDown: -1, ArrowRight: -1 };
+    }
+
+    return { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
   }
 
   connectedCallback(): void {

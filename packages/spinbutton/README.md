@@ -159,6 +159,9 @@ to the browser so the user can freely edit the input's text.
 | Home | Jump to `aria-valuemin` (when defined). |
 | End | Jump to `aria-valuemax` (when defined). |
 
+Left and Right Arrow move the caret in the input, and so do Home and End
+without a bound. Keys pressed with Alt, Ctrl or Meta are left to the browser.
+
 Typed values commit on `change` (blur / Enter), not on every keystroke. Out-of-range
 entries set `aria-invalid="true"` on the input, then clamp to the nearest bound.
 

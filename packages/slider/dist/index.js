@@ -1,75 +1,20 @@
-import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseNumber as i } from "@agencecinq/utils";
+import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseNumber as i, stepByKey as a } from "@agencecinq/utils";
 //#region src/geometry.ts
-var a = (e, t, n) => {
+var o = (e, t, n) => {
 	let r = n - t;
 	return r > 0 ? (e - t) / r : 0;
-}, o = (e, t, n) => t + e * (n - t), s = (e) => e.toString().split(".")[1]?.length ?? 0, c = (e, t, r, i) => {
+}, s = (e, t, n) => t + e * (n - t), c = (e) => e.toString().split(".")[1]?.length ?? 0, l = (e, t, r, i) => {
 	if (i <= 0) return n(e, t, r);
-	let a = t + Math.round((e - t) / i) * i, o = Math.max(s(t), s(i));
+	let a = t + Math.round((e - t) / i) * i, o = Math.max(c(t), c(i));
 	return n(Number(a.toFixed(o)), t, r);
-}, l = (e, t) => Math.max(0, e - t), u = (e, t) => Math.max(0, e - 2 * t), d = (e, t, n, r) => r || n ? e === "min" ? t : 0 : e === "max" ? t : 0, f = (e, t, r, i, a) => {
-	let o = a ? t.height : t.width, s = a ? t.top : t.left, c = l(o, r);
+}, u = (e, t) => Math.max(0, e - t), d = (e, t) => Math.max(0, e - 2 * t), f = (e, t, n, r) => r || n ? e === "min" ? t : 0 : e === "max" ? t : 0, p = (e, t, r, i, a) => {
+	let o = a ? t.height : t.width, s = a ? t.top : t.left, c = u(o, r);
 	if (c <= 0) return 0;
-	let u = e - s - r / 2, d = n(u / c, 0, 1);
+	let l = e - s - r / 2, d = n(l / c, 0, 1);
 	return a || i ? 1 - d : d;
-}, p = (e, t, r, i, a, o, s, c, l) => {
-	let u = d(r, s, c, l), f = e - (l ? t.top : t.left) - u, p = n(f, 0, o), m = o > 0 ? p / o : 0, h = a - i;
+}, m = (e, t, r, i, a, o, s, c, l) => {
+	let u = f(r, s, c, l), d = e - (l ? t.top : t.left) - u, p = n(d, 0, o), m = o > 0 ? p / o : 0, h = a - i;
 	return l || c ? a - h * m : i + h * m;
-}, m = class {
-	#e;
-	#t;
-	#n;
-	#r;
-	constructor(e, t, n, r = !1) {
-		this.#e = e, this.#t = t, this.#n = n, this.#r = r;
-	}
-	delta(e) {
-		let t = this.#e, n = -this.#e, r = this.#t, i = -this.#t;
-		if (this.#r) {
-			let r = {
-				ArrowUp: t,
-				ArrowDown: n,
-				ArrowRight: t,
-				ArrowLeft: n
-			};
-			if (e in r) return {
-				delta: r[e],
-				preventDefault: !0
-			};
-		} else {
-			let r = this.#n ? {
-				ArrowLeft: t,
-				ArrowRight: n,
-				ArrowUp: t,
-				ArrowDown: n
-			} : {
-				ArrowRight: t,
-				ArrowLeft: n,
-				ArrowUp: t,
-				ArrowDown: n
-			};
-			if (e in r) return {
-				delta: r[e],
-				preventDefault: !0
-			};
-		}
-		return e === "PageUp" ? {
-			delta: r,
-			preventDefault: !0
-		} : e === "PageDown" ? {
-			delta: i,
-			preventDefault: !0
-		} : e === "Home" || e === "End" ? {
-			delta: 0,
-			preventDefault: !0
-		} : null;
-	}
-	static isHome(e) {
-		return e === "Home";
-	}
-	static isEnd(e) {
-		return e === "End";
-	}
 }, h = class extends HTMLElement {
 	static observedAttributes = ["data-step", "data-page"];
 	step = 1;
@@ -90,6 +35,19 @@ var a = (e, t, n) => {
 	}
 	get isVertical() {
 		return this.orientation === "vertical";
+	}
+	get arrows() {
+		return this.isRtl && !this.isVertical ? {
+			ArrowUp: 1,
+			ArrowLeft: 1,
+			ArrowDown: -1,
+			ArrowRight: -1
+		} : {
+			ArrowUp: 1,
+			ArrowRight: 1,
+			ArrowDown: -1,
+			ArrowLeft: -1
+		};
 	}
 	connectedCallback() {
 		this.init();
@@ -174,7 +132,7 @@ var a = (e, t, n) => {
 		return i(this.$thumb?.getAttribute("aria-valuenow"), this.min);
 	}
 	get ratio() {
-		return a(this.value, this.min, this.max);
+		return o(this.value, this.min, this.max);
 	}
 	init() {
 		let e = this.querySelectorAll("[role=\"slider\"]");
@@ -191,35 +149,31 @@ var a = (e, t, n) => {
 		this.#e(this.value, !1);
 	}
 	setValue(e, t = {}) {
-		let { emit: n = !0 } = t, r = c(e, this.min, this.max, this.step);
+		let { emit: n = !0 } = t, r = l(e, this.min, this.max, this.step);
 		this.#e(r, n);
 	}
 	valueFromPointer(e, t) {
-		let { clientY: n, clientX: r } = e, i = this.getBoundingClientRect(), { min: a, max: s } = this, { offsetHeight: c, offsetWidth: l } = t, u = this.isVertical;
-		return o(f((u ? n : r) + this.offset, i, u ? c : l, this.isRtl, u), a, s);
+		let { clientY: n, clientX: r } = e, i = this.getBoundingClientRect(), { min: a, max: o } = this, { offsetHeight: c, offsetWidth: l } = t, u = this.isVertical;
+		return s(p((u ? n : r) + this.offset, i, u ? c : l, this.isRtl, u), a, o);
 	}
 	commitPointerValue(e, t) {
 		this.setValue(this.valueFromPointer(e, t));
 	}
 	onKeydown(e) {
 		if (!this.$thumb) return;
-		let { key: t } = e;
-		if (m.isHome(t)) {
-			e.preventDefault(), this.setValue(this.min);
-			return;
-		}
-		if (m.isEnd(t)) {
-			e.preventDefault(), this.setValue(this.max);
-			return;
-		}
-		let n = new m(this.step, this.page, this.isRtl, this.isVertical).delta(t);
-		if (!n) return;
-		let { preventDefault: r, delta: i } = n;
-		r && e.preventDefault(), i !== 0 && this.setValue(this.value + i);
+		let { value: t, step: n, page: r, min: i, max: o, arrows: s } = this, c = a(e, {
+			value: t,
+			step: n,
+			page: r,
+			min: i,
+			max: o,
+			arrows: s
+		});
+		c !== void 0 && this.setValue(c);
 	}
 	#e(t, n) {
 		if (!this.$thumb) return;
-		let { min: i, max: o } = this, s = a(t, i, o);
+		let { min: i, max: a } = this, s = o(t, i, a);
 		this.$thumb.setAttribute("aria-valuenow", String(t)), this.setValuetext(this.$thumb, t), this.style.setProperty("--value", String(t)), this.style.setProperty("--ratio", String(s)), n && r(this, e.SLIDER_CHANGE, {
 			min: t,
 			max: t,
@@ -277,7 +231,7 @@ var _ = class extends h {
 	}
 	valueFromPointer(e, t) {
 		let { clientY: n, clientX: r } = e, { offsetHeight: i, offsetWidth: a } = t, o = t === this.$min ? "min" : "max", s = this.isVertical ? i : a;
-		return p((this.isVertical ? n : r) + this.offset - s / 2, this.getBoundingClientRect(), o, this.#t, this.#n, this.#i(s), s, this.isRtl, this.isVertical);
+		return m((this.isVertical ? n : r) + this.offset - s / 2, this.getBoundingClientRect(), o, this.#t, this.#n, this.#i(s), s, this.isRtl, this.isVertical);
 	}
 	commitPointerValue(e, t) {
 		let n = this.valueFromPointer(e, t);
@@ -287,36 +241,36 @@ var _ = class extends h {
 		let t = this.#r(e.currentTarget);
 		if (!t) return;
 		this.#e = t;
-		let { key: n } = e, r = t === "min" ? this.min : this.max;
-		if (m.isHome(n)) {
-			e.preventDefault();
-			let n = t === "min" ? this.#t : this.min;
-			t === "min" ? this.setValues(n, this.max, { active: "min" }) : this.setValues(this.min, n, { active: "max" });
-			return;
-		}
-		if (m.isEnd(n)) {
-			e.preventDefault();
-			let n = t === "max" ? this.#n : this.max;
-			t === "min" ? this.setValues(n, this.max, { active: "min" }) : this.setValues(this.min, n, { active: "max" });
-			return;
-		}
-		let i = new m(this.step, this.page, this.isRtl, this.isVertical).delta(n);
-		if (!i) return;
-		let { delta: a } = i;
-		a !== 0 && (e.preventDefault(), t === "min" ? this.setValues(r + a, this.max, { active: "min" }) : this.setValues(this.min, r + a, { active: "max" }));
+		let { min: n, max: r, step: i, page: o, arrows: s } = this, c = {
+			value: n,
+			min: this.#t,
+			max: r
+		};
+		t === "max" && (c = {
+			value: r,
+			min: n,
+			max: this.#n
+		});
+		let l = a(e, {
+			...c,
+			step: i,
+			page: o,
+			arrows: s
+		});
+		l !== void 0 && (t === "min" ? this.setValues(l, r, { active: "min" }) : this.setValues(n, l, { active: "max" }));
 	}
 	#r(e) {
 		return e === this.$min ? "min" : e === this.$max ? "max" : null;
 	}
 	#i(e) {
-		return u(this.isVertical ? this.clientHeight : this.clientWidth, e);
+		return d(this.isVertical ? this.clientHeight : this.clientWidth, e);
 	}
-	#a(t, n, i, o) {
+	#a(t, n, i, a) {
 		if (!this.$min || !this.$max) return;
-		let s = this.#t, l = this.#n, u = c(t, s, l, this.step), d = c(n, s, l, this.step);
+		let s = this.#t, c = this.#n, u = l(t, s, c, this.step), d = l(n, s, c, this.step);
 		i === "min" ? u = Math.min(u, d) : d = Math.max(d, u), this.#e = i, this.setAttribute("data-active", i), this.$min.setAttribute("aria-valuenow", String(u)), this.$max.setAttribute("aria-valuenow", String(d)), this.$min.setAttribute("aria-valuemax", String(d)), this.$max.setAttribute("aria-valuemin", String(u)), this.setValuetext(this.$min, u), this.setValuetext(this.$max, d);
-		let f = a(u, s, l), p = a(d, s, l);
-		if (this.style.setProperty("--min", String(u)), this.style.setProperty("--max", String(d)), this.style.setProperty("--min-ratio", String(f)), this.style.setProperty("--max-ratio", String(p)), u === d ? this.setAttribute("data-collapsed", "") : this.removeAttribute("data-collapsed"), o) {
+		let f = o(u, s, c), p = o(d, s, c);
+		if (this.style.setProperty("--min", String(u)), this.style.setProperty("--max", String(d)), this.style.setProperty("--min-ratio", String(f)), this.style.setProperty("--max-ratio", String(p)), u === d ? this.setAttribute("data-collapsed", "") : this.removeAttribute("data-collapsed"), a) {
 			let t = i === "min" ? this.$min : this.$max;
 			r(this, e.SLIDER_CHANGE, {
 				min: u,

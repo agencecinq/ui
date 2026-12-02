@@ -5,9 +5,10 @@ import {
   parseBoolean,
   parseNumber,
   bindDrag,
+  stepByKey,
   type DragValues,
+  type StepByKeyOptions,
 } from "@agencecinq/utils";
-import Keyboard from "./keyboard.js";
 import type {
   FormatSize,
   FormatValue,
@@ -56,9 +57,8 @@ export class WindowSplitter extends HTMLElement {
 
   #history: number | null = null;
   #resizeObserver: ResizeObserver | null = null;
-  #keyboard: Keyboard | null = null;
   #bound = false;
-  /** Unbinds the drag on the separator. */
+  /** Unbinds the listeners on the separator. */
   #controller: AbortController | null = null;
   /** Ratio and host length at the press while dragging; `null` when idle. */
   #drag: { ratio: number; length: number } | null = null;
@@ -88,12 +88,16 @@ export class WindowSplitter extends HTMLElement {
     this.#read();
     this.$separator.style.touchAction = "none";
 
-    this.#keyboard = new Keyboard(this);
-    this.$separator.addEventListener("keydown", this.#keyboard.handle);
-    this.$separator.addEventListener("pointerdown", this.#handleFixedPress);
     this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.$separator.addEventListener("keydown", this.#handleKeydown, { signal });
+    this.$separator.addEventListener("pointerdown", this.#handleFixedPress, {
+      signal,
+    });
     bindDrag(this.$separator, {
-      signal: this.#controller.signal,
+      signal,
       host: this,
       target: this.#dragTarget,
       start: this.#handleDragStart,
@@ -109,10 +113,6 @@ export class WindowSplitter extends HTMLElement {
   /** Detaches listeners and observers. Safe to call from outside while mounted. */
   destroy(): void {
     if (this.#bound && this.$separator) {
-      if (this.#keyboard) {
-        this.$separator.removeEventListener("keydown", this.#keyboard.handle);
-      }
-      this.$separator.removeEventListener("pointerdown", this.#handleFixedPress);
       this.$separator.style.removeProperty("touch-action");
       this.#bound = false;
     }
@@ -122,7 +122,6 @@ export class WindowSplitter extends HTMLElement {
     this.#drag = null;
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = null;
-    this.#keyboard = null;
     this.$separator = null;
   }
 
@@ -393,6 +392,42 @@ export class WindowSplitter extends HTMLElement {
 
     return clamp(Math.round(min + (max - min) * ratio), min, max);
   }
+
+  /**
+   * The keys of the APG window splitter: Enter collapses or restores the
+   * primary pane, the arrow keys move the separator, a page with Shift.
+   */
+  #handleKeydown = (event: KeyboardEvent): void => {
+    if (this.disabled) {
+      return;
+    }
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this.toggle();
+      return;
+    }
+
+    if (this.fixed) {
+      return;
+    }
+
+    const { value, min, max, page } = this;
+    const step = event.shiftKey ? page : this.step;
+    // The arrow keys move the separator: the primary pane grows to the right
+    // of a vertical separator and down from a horizontal one
+    let arrows: StepByKeyOptions["arrows"] = { ArrowUp: -1, ArrowDown: 1 };
+
+    if (this.orientation === "vertical") {
+      arrows = { ArrowLeft: -1, ArrowRight: 1 };
+    }
+
+    const next = stepByKey(event, { value, step, page, min, max, arrows });
+
+    if (next !== undefined) {
+      this.setValue(next);
+    }
+  };
 
   /** A fixed or disabled separator never drags. */
   #dragTarget = (): Element | null =>

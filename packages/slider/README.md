@@ -192,6 +192,8 @@ to the vertical axis (same as `@19h47/slider`).
 | Home / End | min / max (single); APG multi-thumb rules (range) | same | same |
 | Page Up / Down | + / − `data-page` | same | same |
 
+Keys pressed with Alt, Ctrl or Meta are left to the browser.
+
 ### RTL
 
 Set `dir="rtl"` on the host or an ancestor for **horizontal** sliders. Thumb

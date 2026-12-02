@@ -140,6 +140,8 @@ host.addEventListener(EVENTS.WINDOWSPLITTER_CHANGE, ({ detail }) => {
 A fixed splitter (`data-fixed`) omits arrow keys and only
 implements Enter (and pointer toggle).
 
+Keys pressed with Alt, Ctrl or Meta are left to the browser.
+
 ## Build setup
 
 ```bash

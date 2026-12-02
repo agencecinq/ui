@@ -2,6 +2,7 @@ import {
   EVENTS,
   dispatchEvent,
   parseNumber,
+  stepByKey,
 } from "@agencecinq/utils";
 import {
   multiTrackLength,
@@ -9,7 +10,6 @@ import {
   ratioFromValue,
   snapToStep,
 } from "./geometry.js";
-import Keyboard from "./keyboard.js";
 import { SliderBase } from "./slider-base.js";
 import type { ActiveThumb, SetValuesOptions } from "./types.js";
 
@@ -195,60 +195,26 @@ export class SliderRange extends SliderBase {
 
     this.#active = active;
 
-    const { key } = event;
-    const current = active === "min" ? this.min : this.max;
+    const { min, max, step, page, arrows } = this;
+    // Each thumb moves between its own bound and the other thumb
+    let thumb = { value: min, min: this.#boundsMin, max };
 
-    if (Keyboard.isHome(key)) {
-      event.preventDefault();
-      const next = active === "min" ? this.#boundsMin : this.min;
-
-      if (active === "min") {
-        this.setValues(next, this.max, { active: "min" });
-      } else {
-        this.setValues(this.min, next, { active: "max" });
-      }
-
-      return;
+    if (active === "max") {
+      thumb = { value: max, min, max: this.#boundsMax };
     }
 
-    if (Keyboard.isEnd(key)) {
-      event.preventDefault();
-      const next = active === "max" ? this.#boundsMax : this.max;
+    const next = stepByKey(event, { ...thumb, step, page, arrows });
 
-      if (active === "min") {
-        this.setValues(next, this.max, { active: "min" });
-      } else {
-        this.setValues(this.min, next, { active: "max" });
-      }
-
+    if (next === undefined) {
       return;
     }
-
-    const action = new Keyboard(
-      this.step,
-      this.page,
-      this.isRtl,
-      this.isVertical,
-    ).delta(key);
-
-    if (!action) {
-      return;
-    }
-
-    const { delta } = action;
-
-    if (delta === 0) {
-      return;
-    }
-
-    event.preventDefault();
 
     if (active === "min") {
-      this.setValues(current + delta, this.max, { active: "min" });
+      this.setValues(next, max, { active: "min" });
       return;
     }
 
-    this.setValues(this.min, current + delta, { active: "max" });
+    this.setValues(min, next, { active: "max" });
   }
 
   #activeFromTarget(target: EventTarget | null): ActiveThumb | null {

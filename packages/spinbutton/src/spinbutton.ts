@@ -3,6 +3,7 @@ import {
   clamp,
   dispatchEvent,
   parseNumber,
+  stepByKey,
   throttle,
 } from "@agencecinq/utils";
 import type { FormatValue, Options, Value } from "./types.js";
@@ -115,21 +116,19 @@ export class Spinbutton extends HTMLElement {
 
   #handleKeydown = (event: KeyboardEvent): void => {
     const { step } = this.options;
+    const { now, min, max } = this.value;
+    const next = stepByKey(event, {
+      value: now,
+      step,
+      page: step * 5,
+      min: min === false ? undefined : min,
+      max: max === false ? undefined : max,
+      // Left and Right move the caret in the input
+      arrows: { ArrowUp: 1, ArrowDown: -1 },
+    });
 
-    const handlers: Record<string, () => void> = {
-      ArrowUp: () => this.setValue(this.value.now + step),
-      ArrowDown: () => this.setValue(this.value.now - step),
-      PageUp: () => this.setValue(this.value.now + step * 5),
-      PageDown: () => this.setValue(this.value.now - step * 5),
-      Home: () => this.value.min !== false && this.setValue(this.value.min),
-      End: () => this.value.max !== false && this.setValue(this.value.max),
-    };
-
-    const handler = handlers[event.key];
-
-    if (handler) {
-      event.preventDefault();
-      handler();
+    if (next !== undefined) {
+      this.setValue(next);
     }
   };
 
