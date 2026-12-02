@@ -8,14 +8,11 @@ export default class TabPanel {
 	}
 
 	deactivate() {
-		console.log('TabPanel.deactivate', this.id);
 		this.el.setAttribute('hidden', 'true');
 		this.el.classList.remove('is-active');
 	}
 
 	activate() {
-		// console.info('TabPanel.activate', this.id);
-
 		this.el.removeAttribute('hidden');
 		this.el.classList.add('is-active');
 	}
