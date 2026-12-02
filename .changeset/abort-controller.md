@@ -2,8 +2,6 @@
 "@agencecinq/accordion": patch
 "@agencecinq/calendar": patch
 "@agencecinq/dropzone": patch
-"@agencecinq/dual-scroll": patch
-"@agencecinq/pixelate": patch
 "@agencecinq/spinbutton": patch
 "@agencecinq/switch": patch
 "@agencecinq/toast": patch
