@@ -6,7 +6,7 @@
     <div>
       <h3 class="text-lg font-semibold text-primary">Add tabs at runtime</h3>
       <p class="text-sm text-muted">
-        The pattern is: <span class="font-mono">destroy()</span>, mutate DOM, <span class="font-mono">init()</span>.
+        Add a tab and its panel to the markup. The tabs read it on each interaction, with no <span class="font-mono">destroy()</span> and <span class="font-mono">init()</span>.
       </p>
     </div>
 
@@ -180,8 +180,6 @@
       const id = `demo-add-${slugify(label)}`;
       const panelId = `${id}-panel`;
 
-      tabsEl.destroy();
-
       list.insertAdjacentHTML(
         'beforeend',
         `<button
@@ -207,7 +205,6 @@
         ><p class="text-body">${content}</p></section>`,
       );
 
-      tabsEl.init();
       labelInput.value = '';
       contentInput.value = '';
     });

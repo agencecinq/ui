@@ -1,133 +1,72 @@
-import { EVENTS as e, dispatchEvent as t, focusByKey as n } from "@agencecinq/utils";
-//#region src/utils/getHash.ts
-function r(e) {
-	let t = e.indexOf("#");
-	return t === -1 ? "" : e.substring(t + 1);
-}
-//#endregion
-//#region src/TabPanel.ts
-var i = class {
-	el;
-	id;
-	constructor(e) {
-		this.el = e, this.id = e.id;
-	}
-	deactivate() {
-		this.el.setAttribute("hidden", "true"), this.el.classList.remove("is-active");
-	}
-	activate() {
-		this.el.removeAttribute("hidden"), this.el.classList.add("is-active");
-	}
-	delete = () => this.el.parentElement?.removeChild(this.el);
-	destroy() {
-		this.el.removeAttribute("hidden"), this.el.classList.remove("is-active");
-	}
-}, a = class {
-	el;
-	active = !1;
-	id = "";
-	index;
-	controls;
-	constructor(e, t) {
-		this.el = e, this.index = t, this.id = e.id;
-		let n = (e.ariaControlsElements ?? [])[0];
-		this.controls = n?.id ?? "";
-		let r = e.getAttribute("aria-selected");
-		this.active = r === "true";
-	}
-	init = () => this.initEvents();
-	initEvents = () => this.el.addEventListener("click", this.handleClick);
-	handleClick = () => this.toggle();
-	toggle(n = !0) {
-		this.active || t(this.el, e.TABS_BEFORE_ACTIVATE, {
-			index: this.index,
-			controls: this.controls,
-			element: this.el
-		}) && (t(this.el, e.TABS_ACTIVATE, {
-			controls: this.controls,
-			element: this.el
-		}, { cancelable: !1 }), this.activate(n));
-	}
-	activate(e = !0) {
-		this.active = !0, this.el.setAttribute("tabindex", "0"), this.el.setAttribute("aria-selected", "true"), this.el.classList.add("is-active"), e && this.focus();
-	}
-	deactivate() {
-		this.active = !1, this.el.setAttribute("tabindex", "-1"), this.el.setAttribute("aria-selected", "false"), this.el.classList.remove("is-active");
-	}
-	focus = () => this.el.focus();
-	delete = () => {
-		t(this.el, e.TABS_DELETE, {
-			controls: this.controls,
-			element: this.el
-		}, { cancelable: !1 }), this.el.parentElement?.removeChild(this.el);
-	};
-	destroy() {
-		this.el.removeAttribute("tabindex"), this.el.removeAttribute("aria-selected"), this.el.classList.remove("is-active"), this.el.removeEventListener("click", this.handleClick);
-	}
-}, o = class extends HTMLElement {
-	$tabList;
-	current = 0;
-	tabPanels = [];
-	tabs = [];
-	href = "";
-	hash = !1;
-	delay = 0;
-	constructor() {
-		super(), this.$tabList = null;
-	}
+import { EVENTS as e, dispatchEvent as t, focusByKey as n, parseBoolean as r, parseNumber as i } from "@agencecinq/utils";
+//#region src/tabs.ts
+var a = (e) => (e.ariaControlsElements ?? [])[0], o = (e) => e.ariaSelected === "true", s = class extends HTMLElement {
+	$tabList = null;
+	#e = null;
+	#t;
 	connectedCallback() {
 		this.init();
 	}
 	disconnectedCallback() {
 		this.destroy();
 	}
+	get $tabs() {
+		return [...this.$tabList?.querySelectorAll("[role=\"tab\"]") ?? []];
+	}
+	get #n() {
+		return r(this.getAttribute("data-hash"));
+	}
+	get #r() {
+		return i(this.getAttribute("data-delay"), 0);
+	}
 	init() {
-		this.$tabList = this.querySelector("[role=\"tablist\"]");
-		let t = this.getAttribute("data-hash"), n = this.getAttribute("data-delay");
-		if (this.hash = t === null ? this.hash : t !== "false" && t !== "0", n !== null) {
-			let e = parseInt(n, 10);
-			this.delay = Number.isNaN(e) ? 0 : e;
-		}
-		if (this.href = this.hash && r(window.location.hash) || "", !this.$tabList) return;
-		if (this.tabs = [...this.$tabList.querySelectorAll("[role=\"tab\"]")].map((e, t) => new a(e, t)), this.tabs.forEach((t, n) => {
-			this.tabPanels.push(new i(this.querySelector(`#${t.controls}[role="tabpanel"]`))), t.init(), t.el.addEventListener(e.TABS_ACTIVATE, () => {
-				this.current = n, this.deactivateTabs(), this.deactivateTabPanels(), t.activate(!1), this.tabPanels.find((e) => e.id === t.controls)?.activate(), this.hash && (this.href = t.id, window.location.hash = t.id);
-			});
-		}), this.href) {
-			let e = this.tabs.findIndex((e) => e.id === this.href);
-			e >= 0 && (this.current = e);
-		}
-		if (!this.href || this.current === 0) {
-			let e = this.tabs.findIndex((e) => e.active);
-			e >= 0 && (this.current = e);
-		}
-		let o = this.tabs[this.current];
-		o && (this.deactivateTabs(), this.deactivateTabPanels(), o.activate(!1), this.tabPanels.find((e) => e.id === o.controls)?.activate()), this.initEvents();
-	}
-	initEvents() {
-		this.$tabList?.addEventListener("keydown", this.handleKeydown);
-	}
-	handleKeydown = (e) => {
-		let { key: t } = e, r = e.target, i = this.tabs.map((e) => e.el), a = i.indexOf(r);
-		if (a === -1) return;
-		if (t === "Delete" || t === "Backspace") {
-			r.getAttribute("aria-selected") === "true" && this.delete(e);
-			return;
-		}
-		let o = n(e, i, a);
-		o !== void 0 && (this.current = o, this.delay && setTimeout(() => {
-			this.tabs[this.current].toggle(!1);
-		}, this.delay));
-	};
-	deactivateTabs = () => this.tabs.forEach((e) => e.deactivate());
-	deactivateTabPanels = () => this.tabPanels.forEach((e) => e.deactivate());
-	delete({ target: e }) {
-		return e.getAttribute("data-deletable") !== null && (this.tabs[this.current].delete(), this.tabPanels[this.current].delete(), this.tabs.splice(this.current, 1), this.tabPanels.splice(this.current, 1), this.current = 0 > this.current - 1 ? 0 : this.current - 1, this.tabs[this.current].toggle(), !0);
+		if (this.$tabList = this.querySelector("[role=\"tablist\"]"), !this.$tabList) return;
+		let { $tabs: e } = this, t = location.hash.slice(1), n = (this.#n && t ? e.find((e) => e.id === t) : void 0) ?? e.find(o) ?? e[0];
+		n && this.#i(n), this.#e = new AbortController();
+		let { signal: r } = this.#e;
+		this.$tabList.addEventListener("click", this.#o, { signal: r }), this.$tabList.addEventListener("keydown", this.#s, { signal: r });
 	}
 	destroy() {
-		this.$tabList?.removeEventListener("keydown", this.handleKeydown), this.tabs.forEach((e) => e.destroy()), this.tabPanels.forEach((e) => e.destroy()), this.tabs = [], this.tabPanels = [];
+		this.#e?.abort(), this.#e = null, clearTimeout(this.#t);
 	}
+	activate(n) {
+		let { $tabs: r } = this, i = r.indexOf(n), s = {
+			controls: a(n)?.id ?? "",
+			element: n
+		};
+		return i === -1 || o(n) || !t(n, e.TABS_BEFORE_ACTIVATE, {
+			...s,
+			index: i
+		}) ? !1 : (this.#i(n), this.#n && (location.hash = n.id), t(n, e.TABS_ACTIVATE, s, { cancelable: !1 }), !0);
+	}
+	#i(e) {
+		this.$tabs.forEach((t) => {
+			let n = t === e, r = a(t);
+			t.ariaSelected = n.toString(), t.tabIndex = n ? 0 : -1, r && (r.hidden = !n);
+		});
+	}
+	#a(n) {
+		let { $tabs: r } = this, i = r.indexOf(n), o = a(n), s = r[i === 0 ? 1 : i - 1];
+		t(n, e.TABS_DELETE, {
+			controls: o?.id ?? "",
+			element: n
+		}, { cancelable: !1 }), n.remove(), o?.remove(), s && (s.tabIndex = 0, s.focus(), this.activate(s));
+	}
+	#o = (e) => {
+		let t = e.target.closest("[role=\"tab\"]");
+		t && this.$tabs.includes(t) && (t.focus(), this.activate(t));
+	};
+	#s = (e) => {
+		let { $tabs: t } = this, r = e.target, i = t.indexOf(r);
+		if (i === -1) return;
+		if (e.key === "Delete" || e.key === "Backspace") {
+			o(r) && r.hasAttribute("data-deletable") && this.#a(r);
+			return;
+		}
+		let a = n(e, t, i), s = this.#r;
+		a !== void 0 && s && (clearTimeout(this.#t), this.#t = setTimeout(() => this.activate(t[a]), s));
+	};
 };
-customElements.get("cinq-tabs") || customElements.define("cinq-tabs", o);
+customElements.get("cinq-tabs") || customElements.define("cinq-tabs", s);
 //#endregion
-export { o as Tabs };
+export { s as Tabs };

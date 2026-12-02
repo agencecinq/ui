@@ -200,12 +200,7 @@
         return;
       }
 
-      // Re-initialize `<cinq-tabs>` around DOM mutations so it can bind events
-      // to the new tab and panel.
-      if (typeof tabsEl.destroy === 'function') {
-        tabsEl.destroy();
-      }
-
+      // `<cinq-tabs>` reads the markup on each interaction: no destroy() and init()
       list.insertAdjacentHTML(
         'beforeend',
         `<button
@@ -236,10 +231,6 @@
           </p>
         </section>`,
       );
-
-      if (typeof tabsEl.init === 'function') {
-        tabsEl.init();
-      }
 
       const newTab = /** @type {HTMLButtonElement | null} */ (list.querySelector(`#${slug}`));
       if (newTab) {

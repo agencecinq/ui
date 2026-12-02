@@ -84,23 +84,29 @@ Configure via data attributes:
 
 | Attribute         | Type          | Default | Description                                                                       |
 | ----------------- | ------------- | ------- | --------------------------------------------------------------------------------- |
-| `data-hash`  | `true/false`  | `true`  | Sync the active tab id to `location.hash` on activation.                          |
+| `data-hash`  | `true/false`  | `false` | Sync the active tab id to `location.hash` on activation, and select the tab it names on load. |
 | `data-delay` | `number (ms)` | `0`     | When `> 0`, the tab focused with the arrow, Home or End keys activates after the given delay. |
 
 ## API
 
 ### Methods
 
-| Method                       | Description                                                                      |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `activateTab(index: number)` | Activates a tab programmatically (useful after canceling `tabs:before-activate`). |
+| Member | Description |
+| ------ | ----------- |
+| `activate($tab)` | Activates `$tab` as a click does, without moving the focus. Returns `false` when it is already selected or `tabs:before-activate` is canceled. |
+| `$tabList` | The `[role="tablist"]` element. |
+| `$tabs` | The tabs of the tablist, in order, read from the markup on each call. |
+| `init()` / `destroy()` | Bind and remove the listeners. `destroy()` leaves the markup as it is. |
+
+The component reads the markup on each interaction: tabs and panels added or
+removed later need no `destroy()` and `init()`.
 
 ### Events
 
 | Event                 | Cancelable | Detail payload                 | Description                                                         |
 | --------------------- | ---------- | ------------------------------ | ------------------------------------------------------------------- |
 | `tabs:before-activate` | Yes        | `{ index, controls, element }` | Fired before activation. Call `event.preventDefault()` to override. |
-| `tabs:activate`        | No         | `{ controls, element }`        | Fired when a tab has been activated.                                |
+| `tabs:activate`        | No         | `{ controls, element }`        | Fired once the tab is selected and its panel shows.                 |
 | `tabs:delete`          | No         | `{ controls, element }`        | Fired when a deletable tab has been removed.                        |
 
 ## Examples
@@ -222,18 +228,23 @@ Below, `data-delay="300"` means that when you move focus with Left/Right arrows,
 ```js
 const tabsEl = document.querySelector("cinq-tabs");
 
-tabsEl.addEventListener("tabs:before-activate", event => {
-  const { index, controls } = event.detail;
+const loaded = new Set();
 
-  // Cancel the built-in activation
+tabsEl.addEventListener("tabs:before-activate", event => {
+  const { controls, element } = event.detail;
+
+  if (loaded.has(controls)) {
+    return;
+  }
+
+  // Cancel the activation until the panel is ready
   event.preventDefault();
 
-  // Simulate async work (fetch data, animate, etc.)
   fetch(`/api/panels/${controls}`)
     .then(response => response.json())
     .then(() => {
-      // When ready, activate the tab programmatically
-      tabsEl.activateTab(index);
+      loaded.add(controls);
+      tabsEl.activate(element);
     });
 });
 ```
@@ -247,9 +258,9 @@ The live demo below wires `tabs:before-activate` to a public monster reference A
 ### Destroy & recreate a `<cinq-tabs>` instance
 
 ```js
-const tabsEl = document.querySelector("cinq-tabs.js-tabs");
-const destroyBtn = document.querySelector(".js-tabs-destroy");
-const createBtn = document.querySelector(".js-tabs-create");
+const tabsEl = document.querySelector("cinq-tabs");
+const destroyBtn = document.querySelector('[data-action="destroy"]');
+const createBtn = document.querySelector('[data-action="create"]');
 
 destroyBtn?.addEventListener("click", () => {
   tabsEl.destroy();
@@ -267,12 +278,12 @@ createBtn?.addEventListener("click", () => {
 ### Add tabs at runtime
 
 ```js
-const tabsEl = document.querySelector("cinq-tabs.js-tabs-add");
+const tabsEl = document.querySelector("cinq-tabs");
 const list = tabsEl.querySelector('[role="tablist"]');
 const panels = tabsEl.querySelector("[data-tab-panels]");
-const addBtn = document.querySelector(".js-tabs-add");
-const labelInput = document.querySelector(".js-tabs-label");
-const contentInput = document.querySelector(".js-tabs-content");
+const addBtn = document.querySelector('[data-action="add"]');
+const labelInput = document.querySelector('[data-input="label"]');
+const contentInput = document.querySelector('[data-input="content"]');
 
 addBtn?.addEventListener("click", () => {
   const label = labelInput.value.trim();
@@ -281,8 +292,7 @@ addBtn?.addEventListener("click", () => {
 
   const id = label.toLowerCase().replace(/\s+/g, "-");
 
-  tabsEl.destroy();
-
+  // No destroy() and init(): the tabs read the markup on each interaction
   list.insertAdjacentHTML(
     "beforeend",
     `<button
@@ -309,8 +319,6 @@ addBtn?.addEventListener("click", () => {
       ${content}
     </section>`,
   );
-
-  tabsEl.init();
 });
 ```
 
