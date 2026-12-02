@@ -1,0 +1,26 @@
+export type UntilFoundOptions = {
+    /** Removes the listeners once it aborts. */
+    signal?: AbortSignal;
+    /** Opens the disclosure its own way, with its events and the siblings it closes. */
+    reveal: () => void;
+};
+/**
+ * Opens a disclosure when the browser reveals one of the elements its button
+ * controls in `hidden="until-found"`, through find in page or fragment
+ * navigation. The browser fires `beforematch` at the element, then shows it.
+ *
+ * The browser shows the element whatever `reveal` does, so a reveal that leaves
+ * the button collapsed, as a canceled event does, still sets `aria-expanded` to
+ * match what the page shows.
+ *
+ * @param $button - The disclosure button, whose `aria-controls` references the elements.
+ * @param options - The reveal and the signal.
+ *
+ * @example
+ * bindUntilFound($button, {
+ *   signal: controller.signal,
+ *   reveal: () => open($button),
+ * });
+ */
+export declare const bindUntilFound: ($button: HTMLElement, { signal, reveal }: UntilFoundOptions) => void;
+//# sourceMappingURL=bind-until-found.d.ts.map

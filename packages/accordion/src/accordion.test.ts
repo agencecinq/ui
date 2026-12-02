@@ -166,3 +166,35 @@ describe("keyboard", () => {
     expect(document.activeElement).toBe($("owlbear"));
   });
 });
+
+describe('hidden="until-found"', () => {
+  const untilFound = markup.replaceAll('" hidden>', '" hidden="until-found">');
+
+  it("gives back until-found when a panel closes", async () => {
+    mount(untilFound);
+
+    await userEvent.click($("owlbear"));
+    expect($("owlbear-body").hidden).toBe(false);
+
+    $<Accordion>("host").closeAll();
+
+    await expect.poll(() => $("owlbear-body").hidden).toBe("until-found");
+  });
+
+  it("opens the panel revealed by fragment navigation and closes the open one", async () => {
+    mount(untilFound);
+
+    await userEvent.click($("owlbear"));
+
+    location.hash = "beholder-link";
+
+    await expect
+      .poll(() => $("beholder").getAttribute("aria-expanded"))
+      .toBe("true");
+    expect($("beholder-body").hidden).toBe(false);
+    expect($("owlbear").getAttribute("aria-expanded")).toBe("false");
+    await expect.poll(() => $("owlbear-body").hidden).toBe("until-found");
+
+    history.replaceState(null, "", location.pathname + location.search);
+  });
+});

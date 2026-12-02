@@ -1,4 +1,4 @@
-import { EVENTS, dispatchEvent } from "@agencecinq/utils";
+import { EVENTS, bindUntilFound, dispatchEvent, setExpanded } from "@agencecinq/utils";
 import type { Detail } from "./types.js";
 
 const { DISCLOSURE_BUTTON_OPEN, DISCLOSURE_BUTTON_CLOSE } = EVENTS;
@@ -12,6 +12,7 @@ const { DISCLOSURE_BUTTON_OPEN, DISCLOSURE_BUTTON_CLOSE } = EVENTS;
 export class DisclosureButton extends HTMLElement {
   $button: HTMLButtonElement | null = null;
   elements: HTMLElement[] = [];
+  #controller: AbortController | null = null;
 
   connectedCallback(): void {
     this.init();
@@ -31,8 +32,14 @@ export class DisclosureButton extends HTMLElement {
     }
 
     this.elements = (this.$button.ariaControlsElements ?? []) as HTMLElement[];
+    this.#controller = new AbortController();
 
-    this.$button.addEventListener("click", this.#handleClick);
+    const { signal } = this.#controller;
+
+    this.$button.addEventListener("click", this.#handleClick, { signal });
+
+    // Find in page or fragment navigation reveals an element in `hidden="until-found"`
+    bindUntilFound(this.$button, { signal, reveal: () => this.open() });
   }
 
   get expanded(): boolean {
@@ -95,10 +102,7 @@ export class DisclosureButton extends HTMLElement {
       }
     }
 
-    this.elements.forEach((element) => {
-      element.hidden = true;
-    });
-    this.update();
+    setExpanded(this.$button, false);
   }
 
   open(emit = true): void {
@@ -118,10 +122,7 @@ export class DisclosureButton extends HTMLElement {
       }
     }
 
-    this.elements.forEach((element) => {
-      element.hidden = false;
-    });
-    this.update();
+    setExpanded(this.$button, true);
   }
 
   update(): void {
@@ -134,11 +135,8 @@ export class DisclosureButton extends HTMLElement {
   }
 
   destroy(): void {
-    if (!this.$button) {
-      return;
-    }
-
-    this.$button.removeEventListener("click", this.#handleClick);
+    this.#controller?.abort();
+    this.#controller = null;
   }
 
   #handleClick = (): void => {

@@ -1,4 +1,10 @@
-import { EVENTS, dispatchEvent, parseBoolean } from "@agencecinq/utils";
+import {
+  EVENTS,
+  bindUntilFound,
+  dispatchEvent,
+  parseBoolean,
+  setExpanded,
+} from "@agencecinq/utils";
 import type { Detail } from "./types.js";
 import { setActive, setInactive } from "./utils.js";
 
@@ -18,6 +24,7 @@ export class Panel {
   height = 0;
   transitionDuration = 0;
 
+  #controller: AbortController | null = null;
   #rafId = 0;
   #timeoutId = 0;
 
@@ -53,11 +60,27 @@ export class Panel {
     );
     this.isOpen = this.$button.getAttribute("aria-expanded") === "true";
 
+    // A closed panel shows nothing, whatever the markup says
+    if (!this.isOpen) {
+      setExpanded(this.$button, false);
+    }
+
     this.#resize();
-    this.$button.addEventListener("click", this.#handleClick);
-    this.$button.addEventListener("focus", this.#handleFocus);
-    this.$button.addEventListener("blur", this.#handleBlur);
-    window.addEventListener("resize", this.#resize);
+    this.#controller = new AbortController();
+
+    const { signal } = this.#controller;
+
+    this.$button.addEventListener("click", this.#handleClick, { signal });
+    this.$button.addEventListener("focus", this.#handleFocus, { signal });
+    this.$button.addEventListener("blur", this.#handleBlur, { signal });
+    window.addEventListener("resize", this.#resize, { signal });
+
+    // Find in page or fragment navigation reveals a body in `hidden="until-found"`.
+    // The browser shows it even when a listener cancels the open event
+    bindUntilFound(this.$button, {
+      signal,
+      reveal: () => this.openPanel() || this.openPanel(false),
+    });
   }
 
   get open(): boolean {
@@ -76,9 +99,8 @@ export class Panel {
       return false;
     }
 
-    this.$button.setAttribute("aria-expanded", "true");
+    setExpanded(this.$button, true);
     this.el.setAttribute("data-open", "true");
-    this.$body.removeAttribute("hidden");
 
     this.#resize();
 
@@ -114,7 +136,8 @@ export class Panel {
       return false;
     }
 
-    this.$button.setAttribute("aria-expanded", "false");
+    // The body hides once its transition ends
+    this.$button.ariaExpanded = "false";
     this.el.setAttribute("data-open", "false");
 
     this.#resize();
@@ -128,7 +151,10 @@ export class Panel {
 
     this.#timeoutId = window.setTimeout(() => {
       this.#timeoutId = 0;
-      this.$body?.setAttribute("hidden", "");
+
+      if (this.$button) {
+        setExpanded(this.$button, false);
+      }
     }, this.transitionDuration);
 
     setInactive(this.el);
@@ -153,10 +179,8 @@ export class Panel {
   destroy(): void {
     this.#clearAnimation();
 
-    this.$button?.removeEventListener("click", this.#handleClick);
-    this.$button?.removeEventListener("focus", this.#handleFocus);
-    this.$button?.removeEventListener("blur", this.#handleBlur);
-    window.removeEventListener("resize", this.#resize);
+    this.#controller?.abort();
+    this.#controller = null;
 
     if (this.$body) {
       this.$body.style.removeProperty("max-height");
@@ -196,20 +220,19 @@ export class Panel {
   #resize = (): void => {
     if (!this.$body) return;
 
-    this.$body.removeAttribute("hidden");
-    this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0;
-    this.$body.style.setProperty("overflow", "hidden");
-
     const duration = parseFloat(
       getComputedStyle(this.$body).transitionDuration,
     );
 
     this.transitionDuration = Number.isNaN(duration) ? 0 : duration * 1000;
+    this.$body.style.setProperty("overflow", "hidden");
 
-    if (!this.open) {
-      this.$body.setAttribute("hidden", "");
-      this.$body.style.setProperty("max-height", "0");
-    } else {
+    // A hidden body has no height to measure: opening measures it
+    if (this.$body.hidden) return;
+
+    this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0;
+
+    if (this.open) {
       this.$body.style.removeProperty("max-height");
     }
   };

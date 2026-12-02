@@ -165,7 +165,18 @@ var e = {
 		let t = n(), r = e.target;
 		t.includes(r) && c(t, r);
 	}, { signal: t });
-}, u = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), d = [
+}, u = /* @__PURE__ */ new WeakMap(), d = (e, t) => {
+	let n = e.ariaControlsElements ?? [];
+	e.ariaExpanded = t.toString(), n.forEach((n) => {
+		t ? (n.hidden && u.set(n, n.hidden), n.hidden = !1) : n.hidden ||= (n.contains(document.activeElement) && e.focus(), u.get(n) ?? !0);
+	});
+}, f = (e, { signal: t, reveal: n }) => {
+	(e.ariaControlsElements ?? []).forEach((r) => {
+		r.addEventListener("beforematch", (t) => {
+			t.target === r && (n(), e.ariaExpanded !== "true" && d(e, !0), r.hidden = "until-found");
+		}, { signal: t });
+	});
+}, p = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), m = [
 	"summary",
 	"a[href]",
 	"button:enabled",
@@ -176,18 +187,18 @@ var e = {
 	"object",
 	"iframe",
 	"[contenteditable]"
-].join(","), f = (e) => e ? Array.from(e.querySelectorAll(d)).filter((e) => u(e) && e.getAttribute("tabindex") !== "-1") : [], p = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", m = (e, t) => {
+].join(","), h = (e) => e ? Array.from(e.querySelectorAll(m)).filter((e) => p(e) && e.getAttribute("tabindex") !== "-1") : [], g = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", _ = (e, t) => {
 	if (e == null || e === "") return t;
 	let n = Number(e);
 	return Number.isFinite(n) ? n : t;
-}, h = (e, t, n) => Math.min(Math.max(e, t), n), g = (e, t) => {
+}, v = (e, t, n) => Math.min(Math.max(e, t), n), y = (e, t) => {
 	let n = null, r = null, i = () => {
 		r && e(...r), n = null;
 	};
 	return (...e) => {
 		r = e, n ||= setTimeout(i, t);
 	};
-}, _ = (e, t) => {
+}, b = (e, t) => {
 	let n = null;
 	return (...r) => {
 		n && clearTimeout(n), n = setTimeout(() => {
@@ -196,4 +207,4 @@ var e = {
 	};
 };
 //#endregion
-export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, l as bindRovingFocus, h as clamp, r as createRequest, _ as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, f as getFocusableElements, p as parseBoolean, m as parseNumber, g as throttle };
+export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, l as bindRovingFocus, f as bindUntilFound, v as clamp, r as createRequest, b as debounce, n as dispatchBeforeEvent, t as dispatchEvent, s as focusByKey, h as getFocusableElements, g as parseBoolean, _ as parseNumber, d as setExpanded, y as throttle };

@@ -42,12 +42,13 @@ import "@agencecinq/disclosure-button";
 ```
 
 ```css
-.foo[hidden] {
-  display: none;
-}
-
 .foo {
   display: flex;
+}
+
+/* Keeps hidden="until-found" searchable */
+.foo[hidden]:not([hidden="until-found"]) {
+  display: none;
 }
 ```
 
@@ -67,7 +68,7 @@ Importing the package registers the custom element. Controlled regions live
 | Inner `<button>` | **Yes** | Focusable trigger inside `<cinq-disclosure-button>`. |
 | `aria-expanded` | **Yes** | Current disclosure state on the trigger. |
 | `aria-controls` | **Yes** | Space-separated ID(s) of the controlled region(s). |
-| `hidden` | **Yes** | On each controlled region when collapsed. |
+| `hidden` | **Yes** | On each controlled region when collapsed, or `hidden="until-found"` to keep it searchable. |
 
 ### API
 
@@ -102,12 +103,29 @@ one** is visible. A trigger click closes all if any remain open.
 Style via the trigger, e.g. `button[aria-expanded="true"]` or
 `cinq-disclosure-button:has([aria-expanded="true"])`.
 
+### Find in page
+
+Write `hidden="until-found"` on a collapsed region and its content stays
+searchable. When find in page or a link to a fragment reveals it, the component
+opens through `disclosure-button:open`, and the region gets `until-found` back when
+it closes. The browser shows the region whatever a listener does: canceling the
+event there still sets `aria-expanded="true"`, to match the page.
+
+```html
+<div id="details-1" hidden="until-found">...</div>
+```
+
+`hidden="until-found"` needs Chrome 102, Firefox 139 and Safari 26.2, and acts as
+`hidden` elsewhere. A stylesheet that sets `[hidden] { display: none }` keeps the
+content out of the search: restore `display` for `[hidden="until-found"]`.
+
 ### Keyboard & focus
 
 The trigger must be a native `<button type="button">`. Enter and Space activate
 it through the browser. The component listens for `click`. Focus stays on the
-trigger when opening or closing. While collapsed, `hidden` keeps the region out
-of the tab order and accessibility tree.
+trigger when opening or closing, and closing a region that holds the focus gives
+the focus back to the trigger. While collapsed, `hidden` keeps the region out of
+the tab order and accessibility tree.
 
 Style focus with native pseudo-classes:
 
