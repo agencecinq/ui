@@ -1,5 +1,15 @@
 # @agencecinq/toast
 
+## 1.1.4
+
+### Patch Changes
+
+- aaad183: Remove the listeners with an `AbortController` in `destroy()`, as the other components do.
+  
+  The toast also stops a close in progress from clearing its message after `destroy()`.
+- Updated dependencies [41ff6c4]
+  - @agencecinq/utils@12.3.0
+
 ## 1.1.3
 
 ### Patch Changes
