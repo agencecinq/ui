@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { commands } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import { EVENTS } from "@agencecinq/utils";
 import type { DragCommandOptions } from "../../utils/vitest.browser";
 import "./index.js";
@@ -79,6 +79,11 @@ function mount(html: string): void {
 
 const valueOf = (id: string): number =>
   Number(document.getElementById(id)?.getAttribute("aria-valuenow"));
+
+const press = async (id: string, keys: string): Promise<void> => {
+  document.getElementById(id)?.focus();
+  await userEvent.keyboard(keys);
+};
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -190,5 +195,105 @@ describe("cinq-slider-range, drag", () => {
 
     expect(valueOf("min")).toBe(80);
     expect(min.right).toBeCloseTo(max.left, 0);
+  });
+});
+
+describe("cinq-slider, keyboard", () => {
+  it("adds a step on ArrowRight and ArrowUp, removes one on ArrowLeft and ArrowDown", async () => {
+    mount(`<cinq-slider>${thumb("volume", 50)}</cinq-slider>`);
+
+    await press("volume", "{ArrowRight}{ArrowUp}");
+    expect(valueOf("volume")).toBe(52);
+
+    await press("volume", "{ArrowLeft}{ArrowDown}{ArrowDown}");
+    expect(valueOf("volume")).toBe(49);
+  });
+
+  it("adds or removes data-page on Page Up and Page Down", async () => {
+    mount(`<cinq-slider data-page="25">${thumb("volume", 50)}</cinq-slider>`);
+
+    await press("volume", "{PageUp}");
+    expect(valueOf("volume")).toBe(75);
+
+    await press("volume", "{PageDown}{PageDown}");
+    expect(valueOf("volume")).toBe(25);
+  });
+
+  it("sets the minimum on Home and the maximum on End", async () => {
+    mount(`<cinq-slider>${thumb("volume", 50)}</cinq-slider>`);
+
+    await press("volume", "{End}");
+    expect(valueOf("volume")).toBe(100);
+
+    await press("volume", "{Home}");
+    expect(valueOf("volume")).toBe(0);
+  });
+
+  it("swaps ArrowLeft and ArrowRight in a right-to-left slider", async () => {
+    mount(`<cinq-slider dir="rtl">${thumb("volume", 50)}</cinq-slider>`);
+
+    await press("volume", "{ArrowLeft}");
+    expect(valueOf("volume")).toBe(51);
+
+    await press("volume", "{ArrowRight}{ArrowRight}");
+    expect(valueOf("volume")).toBe(49);
+  });
+
+  it("keeps ArrowRight adding a step on a vertical right-to-left slider", async () => {
+    mount(`<cinq-slider dir="rtl">${thumb("volume", 50, "vertical")}</cinq-slider>`);
+
+    await press("volume", "{ArrowRight}{ArrowUp}");
+    expect(valueOf("volume")).toBe(52);
+  });
+
+  it("leaves the keys pressed with a modifier to the browser", () => {
+    mount(`<cinq-slider>${thumb("volume", 50)}</cinq-slider>`);
+
+    const event = new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    document.getElementById("volume")?.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(valueOf("volume")).toBe(50);
+  });
+});
+
+describe("cinq-slider-range, keyboard", () => {
+  const range = `
+    <cinq-slider-range aria-label="Price" data-page="50">
+      ${thumb("max", 80)}
+      ${thumb("min", 20)}
+    </cinq-slider-range>
+  `;
+
+  it("moves each thumb between its bound and the other thumb", async () => {
+    mount(range);
+
+    await press("min", "{PageUp}");
+    expect(valueOf("min")).toBe(70);
+
+    await press("min", "{End}");
+    expect(valueOf("min")).toBe(80);
+
+    await press("max", "{Home}");
+    expect(valueOf("max")).toBe(80);
+
+    await press("min", "{Home}");
+    await press("max", "{End}");
+    expect([valueOf("min"), valueOf("max")]).toEqual([0, 100]);
+  });
+
+  it("marks the thumb moved with the keys active", async () => {
+    mount(range);
+
+    await press("max", "{ArrowLeft}");
+
+    expect(valueOf("max")).toBe(79);
+    expect(document.querySelector("cinq-slider-range")?.getAttribute("data-active")).toBe("max");
   });
 });

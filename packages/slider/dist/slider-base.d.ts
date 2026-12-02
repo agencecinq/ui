@@ -1,3 +1,4 @@
+import { StepByKeyOptions } from '@agencecinq/utils';
 import { FormatValue } from './types.js';
 /**
  * Shared slider host: lifecycle, `data-step` / `data-page`, pointer capture,
@@ -28,6 +29,11 @@ export declare abstract class SliderBase extends HTMLElement {
     protected abstract get orientation(): string | null;
     /** `true` when `orientation === "vertical"`. */
     protected get isVertical(): boolean;
+    /**
+     * The arrow keys that step a thumb: Up and Right add a step, Down and Left
+     * remove one. Left and Right swap on a horizontal right-to-left slider.
+     */
+    protected get arrows(): StepByKeyOptions["arrows"];
     connectedCallback(): void;
     disconnectedCallback(): void;
     abstract init(): void;

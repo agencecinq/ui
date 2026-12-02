@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { commands } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import { EVENTS } from "@agencecinq/utils";
 import type { DragCommandOptions } from "../../utils/vitest.browser";
 import "./index.js";
@@ -160,6 +160,84 @@ describe("cinq-windowsplitter, drag", () => {
     mount();
 
     await commands.drag("#separator", { dx: 100, button: "right" });
+    expect(value()).toBe(50);
+  });
+});
+
+describe("cinq-windowsplitter, keyboard", () => {
+  const press = async (keys: string): Promise<void> => {
+    document.getElementById("separator")?.focus();
+    await userEvent.keyboard(keys);
+  };
+
+  it("moves a vertical separator with ArrowLeft and ArrowRight only", async () => {
+    mount();
+
+    await press("{ArrowRight}");
+    expect(value()).toBe(51);
+
+    await press("{ArrowLeft}{ArrowLeft}{ArrowUp}{ArrowDown}");
+    expect(value()).toBe(49);
+  });
+
+  it("moves a horizontal separator down on ArrowDown and up on ArrowUp only", async () => {
+    mount({ orientation: "horizontal" });
+
+    await press("{ArrowDown}");
+    expect(value()).toBe(51);
+
+    await press("{ArrowUp}{ArrowUp}{ArrowLeft}{ArrowRight}");
+    expect(value()).toBe(49);
+  });
+
+  it("moves a page on Page Up and Page Down, and with Shift", async () => {
+    mount();
+
+    await press("{PageUp}");
+    expect(value()).toBe(60);
+
+    await press("{Shift>}{ArrowLeft}{ArrowLeft}{/Shift}");
+    expect(value()).toBe(40);
+
+    await press("{PageDown}");
+    expect(value()).toBe(30);
+  });
+
+  it("sets the minimum on Home and the maximum on End", async () => {
+    mount();
+
+    await press("{End}");
+    expect(value()).toBe(100);
+
+    await press("{Home}");
+    expect(value()).toBe(0);
+  });
+
+  it("collapses and restores on Enter, and only that when fixed", async () => {
+    mount({ attributes: "data-fixed" });
+
+    await press("{ArrowRight}{Enter}");
+    expect(value()).toBe(0);
+
+    await press("{Enter}");
+    expect(value()).toBe(50);
+  });
+
+  it("ignores the keys when disabled", async () => {
+    mount({ attributes: "disabled" });
+
+    await press("{ArrowRight}{Enter}");
+    expect(value()).toBe(50);
+  });
+
+  it("removes the listener on destroy()", async () => {
+    const $host = mount() as HTMLElement & { destroy(): void };
+    const $separator = document.getElementById("separator")!;
+
+    $host.destroy();
+    $separator.focus();
+    await userEvent.keyboard("{ArrowRight}");
+
     expect(value()).toBe(50);
   });
 });

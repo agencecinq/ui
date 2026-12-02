@@ -74,13 +74,14 @@ Panel/child hooks may use short `data-*` on descendants (`data-panel`, `data-hea
 - Docs and playgrounds use `:focus-visible` (or `:focus`) in CSS, not `.focus` selectors
 - Legacy: `accordion` Panel still toggles `.focus` on headers — do not extend this pattern; prefer `:focus-visible` in new code and when touching accordion styling
 
-## Keyboard modules
+## Keyboard
 
-Non-trivial APG keyboard maps live in `src/keyboard.ts` as **`export default class Keyboard`** (same as `combobox`, `calendar`, `windowsplitter`).
+Reach for the utils first:
 
-- Host-bound: `new Keyboard(host)` with a `handle(event)` method wired in `init()`
-- Stateless map (slider): `new Keyboard(step, page, rtl, vertical).delta(key)` plus static helpers (`Keyboard.isHome`, `Keyboard.isEnd`)
-- Do not export freestanding `keyboardDelta()` helpers
+- Focus moving between items (tabs, toolbar, listbox): `focusByKey()`, or `bindRovingFocus()` for one tab stop
+- A value stepped by the keys (slider, spinbutton, splitter): `stepByKey()`, with the arrow keys and their direction in `arrows`
+
+A keyboard map the utils do not cover lives in `src/keyboard.ts` as **`export default class Keyboard`** (same as `combobox`, `calendar`), bound to the host: `new Keyboard(host)` with a `handle(event)` method wired in `init()`.
 
 ## Docs site
 

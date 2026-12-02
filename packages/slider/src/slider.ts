@@ -2,6 +2,7 @@ import {
   EVENTS,
   dispatchEvent,
   parseNumber,
+  stepByKey,
 } from "@agencecinq/utils";
 import {
   ratioFromPointer,
@@ -9,7 +10,6 @@ import {
   snapToStep,
   valueFromRatio,
 } from "./geometry.js";
-import Keyboard from "./keyboard.js";
 import { SliderBase } from "./slider-base.js";
 import type { SetValueOptions } from "./types.js";
 
@@ -126,39 +126,11 @@ export class Slider extends SliderBase {
       return;
     }
 
-    const { key } = event;
+    const { value, step, page, min, max, arrows } = this;
+    const next = stepByKey(event, { value, step, page, min, max, arrows });
 
-    if (Keyboard.isHome(key)) {
-      event.preventDefault();
-      this.setValue(this.min);
-      return;
-    }
-
-    if (Keyboard.isEnd(key)) {
-      event.preventDefault();
-      this.setValue(this.max);
-      return;
-    }
-
-    const action = new Keyboard(
-      this.step,
-      this.page,
-      this.isRtl,
-      this.isVertical,
-    ).delta(key);
-
-    if (!action) {
-      return;
-    }
-
-    const { preventDefault, delta } = action;
-
-    if (preventDefault) {
-      event.preventDefault();
-    }
-
-    if (delta !== 0) {
-      this.setValue(this.value + delta);
+    if (next !== undefined) {
+      this.setValue(next);
     }
   }
 
