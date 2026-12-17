@@ -1,5 +1,5 @@
 import { bindLightDismiss as e, bindUntilFound as t, focusByKey as n, setExpanded as r } from "@agencecinq/utils";
-//#region src/utils.ts
+// src/utils.ts
 var i = (e) => e === "open" ? "closed" : "open", a = /* @__PURE__ */ new WeakMap(), o = (e, t, n) => {
 	let r = new ToggleEvent("beforetoggle", {
 		cancelable: t === "open",
@@ -114,5 +114,4 @@ var i = (e) => e === "open" ? "closed" : "open", a = /* @__PURE__ */ new WeakMap
 	};
 };
 customElements.get("cinq-disclosure-navigation") || customElements.define("cinq-disclosure-navigation", g);
-//#endregion
 export { g as DisclosureNavigation };

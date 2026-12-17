@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDialogDismiss as t, bindDrag as n, createRequest as r } from "@agencecinq/utils";
-//#region src/sheet.ts
+// src/sheet.ts
 var i = 80, a = .5, o = 8, s = 300, c = class c extends HTMLElement {
 	trigger = null;
 	$dialog = null;
@@ -123,7 +123,7 @@ var i = 80, a = .5, o = 8, s = 300, c = class c extends HTMLElement {
 	};
 	#m = (e, { dy: t, vy: n, canceled: r }) => {
 		let { target: i, timeStamp: a } = e;
-		r || Math.abs(t) < o || (this.#n = a + s, !(t > -40 && n > -.5) && (this.trigger = i instanceof HTMLElement ? i : null, setTimeout(() => this.show())));
+		r || Math.abs(t) < o || (this.#n = a + s, t > -40 && n > -.5 || (this.trigger = i instanceof HTMLElement ? i : null, setTimeout(() => this.show())));
 	};
 	#h = (e, { dy: t }) => {
 		this.#_(t > 0 ? t : -Math.sqrt(-t));
@@ -138,5 +138,4 @@ var i = 80, a = .5, o = 8, s = 300, c = class c extends HTMLElement {
 	}
 };
 customElements.get("cinq-sheet") || customElements.define("cinq-sheet", c);
-//#endregion
 export { c as Sheet };

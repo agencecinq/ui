@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseBoolean as i, parseNumber as a, stepByKey as o } from "@agencecinq/utils";
-//#region src/windowsplitter.ts
+// src/windowsplitter.ts
 var s = ({ ratio: e }) => `${e * 100}%`, c = (e) => String(e), l = (e) => e === "clip" || e === "none" || e === "resize" ? e : "resize", u = class extends HTMLElement {
 	static observedAttributes = [
 		"data-mode",
@@ -186,5 +186,4 @@ var s = ({ ratio: e }) => `${e * 100}%`, c = (e) => String(e), l = (e) => e === 
 	};
 };
 customElements.get("cinq-windowsplitter") || customElements.define("cinq-windowsplitter", u);
-//#endregion
 export { u as WindowSplitter };

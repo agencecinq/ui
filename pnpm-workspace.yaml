@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+
+# Security fix for a transitive dependency, until svgo requires it: css-select 6
+# asks for css-what 7. css-what 8 only went ESM, which css-select 6 already is.
+overrides:
+  "css-what@<8.1.0": "^8.1.0"

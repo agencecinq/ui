@@ -1,5 +1,5 @@
 import { clamp as e, parseNumber as t } from "@agencecinq/utils";
-//#region src/types.ts
+// src/types.ts
 var n = .01, r = 1, i = .1, a = "[data-scroll-column=\"left\"]", o = "[data-scroll-column=\"right\"]", s = class extends HTMLElement {
 	static observedAttributes = ["spring"];
 	#e = null;
@@ -94,5 +94,4 @@ var n = .01, r = 1, i = .1, a = "[data-scroll-column=\"left\"]", o = "[data-scro
 	}
 };
 customElements.get("cinq-dual-scroll") || customElements.define("cinq-dual-scroll", s);
-//#endregion
 export { s as DualScroll, i as SPRING_DEFAULT, r as SPRING_MAX, n as SPRING_MIN };

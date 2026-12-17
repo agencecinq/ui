@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDialogDismiss as t, createRequest as n } from "@agencecinq/utils";
-//#region src/modal.ts
+// src/modal.ts
 var r = class r extends HTMLElement {
 	trigger = null;
 	$dialog = null;
@@ -68,5 +68,4 @@ var r = class r extends HTMLElement {
 	}
 };
 customElements.get("cinq-modal") || customElements.define("cinq-modal", r);
-//#endregion
 export { r as Modal };

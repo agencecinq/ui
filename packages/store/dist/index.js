@@ -1,4 +1,4 @@
-//#region src/store.ts
+// src/store.ts
 var e = (e) => {
 	typeof globalThis.reportError == "function" ? globalThis.reportError(e) : console.error(e);
 }, t = 100, n = class {
@@ -76,5 +76,4 @@ var e = (e) => {
 		});
 	}
 };
-//#endregion
 export { n as Store };

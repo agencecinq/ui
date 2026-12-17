@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchEvent as t, focusByKey as n, parseBoolean as r, parseNumber as i } from "@agencecinq/utils";
-//#region src/tabs.ts
+// src/tabs.ts
 var a = (e) => (e.ariaControlsElements ?? [])[0], o = (e) => e.ariaSelected === "true", s = class extends HTMLElement {
 	$tabList = null;
 	#e = null;
@@ -68,5 +68,4 @@ var a = (e) => (e.ariaControlsElements ?? [])[0], o = (e) => e.ariaSelected === 
 	};
 };
 customElements.get("cinq-tabs") || customElements.define("cinq-tabs", s);
-//#endregion
 export { s as Tabs };

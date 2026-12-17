@@ -1,5 +1,5 @@
 import { EVENTS as e, bindUntilFound as t, dispatchEvent as n, focusByKey as r, parseBoolean as i, setExpanded as a } from "@agencecinq/utils";
-//#region src/utils.ts
+// src/utils.ts
 var o = (e) => {
 	e.classList.remove("is-active");
 }, s = (e) => {
@@ -71,7 +71,7 @@ var o = (e) => {
 	#s = () => {
 		if (!this.$body) return;
 		let e = parseFloat(getComputedStyle(this.$body).transitionDuration);
-		this.transitionDuration = Number.isNaN(e) ? 0 : e * 1e3, this.$body.style.setProperty("overflow", "hidden"), !this.$body.hidden && (this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0, this.open && this.$body.style.removeProperty("max-height"));
+		this.transitionDuration = Number.isNaN(e) ? 0 : e * 1e3, this.$body.style.setProperty("overflow", "hidden"), this.$body.hidden || (this.height = this.$inner?.offsetHeight || this.$body.scrollHeight || 0, this.open && this.$body.style.removeProperty("max-height"));
 	};
 	get #c() {
 		return {
@@ -112,7 +112,7 @@ var o = (e) => {
 	}
 	#t = (e) => {
 		let { el: t, index: n } = e.detail;
-		t.closest("cinq-accordion") === this && (this.current = n, !this.options.multiselectable && this.panels.forEach((e, t) => {
+		t.closest("cinq-accordion") === this && (this.current = n, this.options.multiselectable || this.panels.forEach((e, t) => {
 			t !== n && e.close(!1);
 		}));
 	};
@@ -130,5 +130,4 @@ var o = (e) => {
 	};
 };
 customElements.get("cinq-accordion") || customElements.define("cinq-accordion", d);
-//#endregion
 export { d as Accordion, l as Panel };

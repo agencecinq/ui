@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchEvent as t } from "@agencecinq/utils";
-//#region src/toast.ts
+// src/toast.ts
 var n = class extends HTMLElement {
 	static observedAttributes = ["open"];
 	$content = null;
@@ -67,13 +67,13 @@ var n = class extends HTMLElement {
 		this.#p(), this.#o = !1, this.contains(document.activeElement) && document.activeElement.blur(), window.clearTimeout(this.#n), this.removeEventListener("transitionend", this.#u), this.addEventListener("transitionend", this.#u, { once: !0 }), this.#n = window.setTimeout(() => this.#u(), 400), t(this, e.TOAST_CLOSE, this.#h, { cancelable: !1 });
 	}
 	#u = () => {
-		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#u), !this.open && (this.$content && (this.$content.textContent = ""), this.#e = "", this.style.setProperty("--toast-progress", "0%"));
+		window.clearTimeout(this.#n), this.#n = 0, this.removeEventListener("transitionend", this.#u), this.open || (this.$content && (this.$content.textContent = ""), this.#e = "", this.style.setProperty("--toast-progress", "0%"));
 	};
 	#d = (e) => {
 		e.preventDefault(), this.close();
 	};
 	#f() {
-		this.#p(), !(this.#s <= 0) && (this.#i = performance.now(), this.#a = 0, this.#t = requestAnimationFrame(this.#m));
+		this.#p(), this.#s <= 0 || (this.#i = performance.now(), this.#a = 0, this.#t = requestAnimationFrame(this.#m));
 	}
 	#p() {
 		cancelAnimationFrame(this.#t), this.#t = 0;
@@ -95,5 +95,4 @@ var n = class extends HTMLElement {
 	}
 };
 customElements.get("cinq-toast") || customElements.define("cinq-toast", n);
-//#endregion
 export { n as Toast };

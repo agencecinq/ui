@@ -1,5 +1,5 @@
 import { EVENTS as e, bindUntilFound as t, dispatchEvent as n, setExpanded as r } from "@agencecinq/utils";
-//#region src/disclosure-button.ts
+// src/disclosure-button.ts
 var { DISCLOSURE_BUTTON_OPEN: i, DISCLOSURE_BUTTON_CLOSE: a } = e, o = class extends HTMLElement {
 	$button = null;
 	elements = [];
@@ -53,5 +53,4 @@ var { DISCLOSURE_BUTTON_OPEN: i, DISCLOSURE_BUTTON_CLOSE: a } = e, o = class ext
 	}
 };
 customElements.get("cinq-disclosure-button") || customElements.define("cinq-disclosure-button", o);
-//#endregion
 export { o as DisclosureButton };

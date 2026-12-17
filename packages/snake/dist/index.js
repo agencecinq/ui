@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDrag as t, dispatchEvent as n, parseNumber as r } from "@agencecinq/utils";
-//#region src/config.ts
+// src/config.ts
 var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 	up: "down",
 	down: "up",
@@ -286,5 +286,4 @@ var i = "#2a2a2a", a = 21, o = 15, s = 130, c = {
 	};
 };
 customElements.get("cinq-snake") || customElements.define("cinq-snake", h);
-//#endregion
 export { a as COLS, o as ROWS, s as STEP_MS, h as Snake, i as color };

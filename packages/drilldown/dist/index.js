@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchEvent as t, getFocusableElements as n } from "@agencecinq/utils";
-//#region src/drilldown.ts
+// src/drilldown.ts
 var { DRILLDOWN_OPEN: r, DRILLDOWN_CLOSE: i } = e, a = class extends HTMLElement {
 	panels = [];
 	connectedCallback() {
@@ -58,5 +58,4 @@ var { DRILLDOWN_OPEN: r, DRILLDOWN_CLOSE: i } = e, a = class extends HTMLElement
 	};
 };
 customElements.get("cinq-drilldown") || customElements.define("cinq-drilldown", a);
-//#endregion
 export { a as Drilldown };

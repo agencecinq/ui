@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDialogDismiss as t, createRequest as n } from "@agencecinq/utils";
-//#region src/drawer.ts
+// src/drawer.ts
 var r = class r extends HTMLElement {
 	trigger = null;
 	$dialog = null;
@@ -90,5 +90,4 @@ var r = class r extends HTMLElement {
 	}
 };
 customElements.get("cinq-drawer") || customElements.define("cinq-drawer", r);
-//#endregion
 export { r as Drawer };

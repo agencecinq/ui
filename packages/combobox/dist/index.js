@@ -1,5 +1,5 @@
 import { EVENTS as e, bindLightDismiss as t, dispatchEvent as n, parseBoolean as r, parseNumber as i } from "@agencecinq/utils";
-//#region src/keyboard.ts
+// src/keyboard.ts
 var a = class {
 	#e;
 	constructor(e) {
@@ -416,5 +416,4 @@ var l = (e, t) => `<li${c(t)}>${e}</li>`, u = [
 	}
 };
 customElements.get("cinq-combobox") || customElements.define("cinq-combobox", d);
-//#endregion
 export { d as Combobox, s as optionRenderProps, c as serializeOptionAttrs };
