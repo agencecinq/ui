@@ -3,27 +3,51 @@ import { EVENTS as e, clamp as t, dispatchEvent as n, parseNumber as r, stepByKe
 var o = {
 	step: 1,
 	delay: 100
-}, s = class extends HTMLElement {
+}, s = (e) => {
+	let t = r(e, NaN);
+	return Number.isNaN(t) ? void 0 : t;
+}, c = class extends HTMLElement {
 	$input = null;
 	$increase = null;
 	$decrease = null;
 	$live = null;
-	options = { ...o };
-	value = {
-		min: !1,
-		max: !1,
-		now: 0
-	};
 	#e;
-	#t = () => {};
-	#n = null;
+	#t = 0;
+	#n = () => {};
+	#r = null;
 	get formatValue() {
 		return this.#e;
 	}
 	set formatValue(e) {
-		if (this.#e = e, !this.$input || !e) return;
-		let t = e(this.value.now);
-		this.$input.setAttribute("aria-valuetext", t), this.$live && (this.$live.textContent = t);
+		this.#e = e, this.$input && e && this.#f(e(this.#s));
+	}
+	get options() {
+		let e = this.#i ? this.$input?.getAttribute("step") : this.getAttribute("data-step");
+		return {
+			step: r(e, o.step),
+			delay: r(this.getAttribute("data-delay"), o.delay)
+		};
+	}
+	get value() {
+		return {
+			min: this.#a ?? !1,
+			max: this.#o ?? !1,
+			now: this.#s
+		};
+	}
+	get #i() {
+		return this.$input?.type === "number";
+	}
+	get #a() {
+		let e = this.#i ? "min" : "aria-valuemin";
+		return s(this.$input?.getAttribute(e) ?? null);
+	}
+	get #o() {
+		let e = this.#i ? "max" : "aria-valuemax";
+		return s(this.$input?.getAttribute(e) ?? null);
+	}
+	get #s() {
+		return r(this.$input?.value, this.#t);
 	}
 	connectedCallback() {
 		this.init();
@@ -33,62 +57,63 @@ var o = {
 	}
 	init() {
 		if (this.$input = this.querySelector("input"), !this.$input) throw Error("Spinbutton must have an input element");
-		this.$increase = this.querySelector("button[name=\"increase\"]"), this.$decrease = this.querySelector("button[name=\"decrease\"]"), this.$live = this.querySelector("[aria-live]"), this.options.step = r(this.getAttribute("data-step"), o.step), this.options.delay = r(this.getAttribute("data-delay"), o.delay);
-		let t = this.$input.getAttribute("aria-valuemin"), i = this.$input.getAttribute("aria-valuemax"), s = r(this.$input.getAttribute("aria-valuenow"), 0);
-		this.value = {
-			min: t !== null && r(t, 0),
-			max: i !== null && r(i, 0),
-			now: s
-		}, this.#n = new AbortController();
-		let { signal: c } = this.#n;
-		this.$input.addEventListener("keydown", this.#i, { signal: c }), this.$input.addEventListener("change", this.#r, { signal: c }), this.$increase?.addEventListener("click", this.increase, { signal: c }), this.$decrease?.addEventListener("click", this.decrease, { signal: c }), this.#t = a(() => {
-			n(this, e.SPINBUTTON_CHANGE, { value: this.value.now });
+		this.$increase = this.querySelector("button[name=\"increase\"]"), this.$decrease = this.querySelector("button[name=\"decrease\"]"), this.$live = this.querySelector("[aria-live]"), this.#t = r(this.$input.value, 0), this.#r = new AbortController();
+		let { signal: t } = this.#r;
+		this.$input.addEventListener("keydown", this.#d, { signal: t }), this.$input.addEventListener("change", this.#c, { signal: t }), this.$input.form?.addEventListener("reset", this.#u, { signal: t }), this.$increase?.addEventListener("click", this.increase, { signal: t }), this.$decrease?.addEventListener("click", this.decrease, { signal: t }), this.#i || this.$input.addEventListener("input", this.#l, { signal: t }), this.#n = a(() => {
+			n(this, e.SPINBUTTON_CHANGE, { value: this.#s });
 		}, this.options.delay);
 	}
-	#r = ({ target: e }) => {
-		if (!(e instanceof HTMLInputElement)) return;
-		let { value: t } = e;
-		this.setValue(r(t, this.value.now));
+	#c = () => {
+		this.setValue(this.#s);
 	};
-	#i = (e) => {
-		let { step: t } = this.options, { now: n, min: r, max: a } = this.value, o = i(e, {
-			value: n,
+	#l = () => {
+		if (!this.$input) return;
+		let { value: e } = this.$input, t = r(e, NaN), n = t < (this.#a ?? -Infinity) || t > (this.#o ?? Infinity);
+		e !== "" && (Number.isNaN(t) || n) ? this.$input.setAttribute("aria-invalid", "true") : this.$input.removeAttribute("aria-invalid");
+	};
+	#u = () => {
+		setTimeout(() => this.setValue(this.#s));
+	};
+	#d = (e) => {
+		let { step: t } = this.options, n = i(e, {
+			value: this.#s,
 			step: t,
 			page: t * 5,
-			min: r === !1 ? void 0 : r,
-			max: a === !1 ? void 0 : a,
+			min: this.#a,
+			max: this.#o,
 			arrows: {
 				ArrowUp: 1,
 				ArrowDown: -1
 			}
 		});
-		o !== void 0 && this.setValue(o);
+		n !== void 0 && this.setValue(n);
 	};
 	decrease = () => {
-		this.setValue(this.value.now - this.options.step);
+		this.setValue(this.#s - this.options.step);
 	};
 	increase = () => {
-		this.setValue(this.value.now + this.options.step);
+		this.setValue(this.#s + this.options.step);
 	};
 	setMin(e, t = !0) {
-		this.value.min = e, this.$input?.setAttribute("aria-valuemin", e.toString()), this.setValue(this.value.now, t);
+		let n = this.#i ? "min" : "aria-valuemin";
+		this.$input?.setAttribute(n, e.toString()), this.setValue(this.#s, t);
 	}
 	setMax(e, t = !0) {
-		this.value.max = e, this.$input?.setAttribute("aria-valuemax", e.toString()), this.setValue(this.value.now, t);
+		let n = this.#i ? "max" : "aria-valuemax";
+		this.$input?.setAttribute(n, e.toString()), this.setValue(this.#s, t);
 	}
 	setValue(e, n = !0) {
 		if (!this.$input) return;
-		let r = this.value.min === !1 ? -(2 ** 53 - 1) : this.value.min, i = this.value.max === !1 ? 2 ** 53 - 1 : this.value.max;
-		if (e < r || e > i ? this.$input.setAttribute("aria-invalid", "true") : this.$input.removeAttribute("aria-invalid"), this.value.now = t(e, r, i), this.$increase?.toggleAttribute("disabled", this.value.max !== !1 && this.value.now === this.value.max), this.$decrease?.toggleAttribute("disabled", this.value.min !== !1 && this.value.min === this.value.now), this.$input.setAttribute("aria-valuenow", this.value.now.toString()), this.$input.value = this.value.now.toString(), this.$input.setAttribute("value", this.value.now.toString()), this.#e) {
-			let e = this.#e(this.value.now);
-			this.$input.setAttribute("aria-valuetext", e), this.$live && (this.$live.textContent = e);
-		}
-		n && this.#t();
+		let r = this.#a ?? -Infinity, i = this.#o ?? Infinity, a = t(e, r, i), o = a.toString();
+		this.#t = a, this.$increase?.toggleAttribute("disabled", a === i), this.$decrease?.toggleAttribute("disabled", a === r), this.$input.value = o, this.#i || (this.$input.setAttribute("aria-valuenow", o), this.$input.removeAttribute("aria-invalid")), this.#e && this.#f(this.#e(a)), n && this.#n();
 	}
 	destroy() {
-		this.#n?.abort(), this.#n = null, this.#t = () => {};
+		this.#r?.abort(), this.#r = null, this.#n = () => {};
+	}
+	#f(e) {
+		this.$input?.setAttribute("aria-valuetext", e), this.$live && (this.$live.textContent = e);
 	}
 };
-customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", s);
+customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", c);
 //#endregion
-export { s as Spinbutton };
+export { c as Spinbutton };
