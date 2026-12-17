@@ -1,5 +1,5 @@
 import { clamp as e, parseNumber as t } from "@agencecinq/utils";
-//#region src/types.ts
+// src/types.ts
 var n = 0, r = 256, i = class extends HTMLElement {
 	static observedAttributes = ["pixel"];
 	$img = null;
@@ -73,5 +73,4 @@ var n = 0, r = 256, i = class extends HTMLElement {
 	}
 };
 customElements.get("cinq-pixelate") || customElements.define("cinq-pixelate", i);
-//#endregion
 export { r as PIXEL_MAX, n as PIXEL_MIN, i as Pixelate };

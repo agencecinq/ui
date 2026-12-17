@@ -1,5 +1,5 @@
 import { EVENTS as e, bindDrag as t, clamp as n, dispatchEvent as r, parseNumber as i, stepByKey as a } from "@agencecinq/utils";
-//#region src/geometry.ts
+// src/geometry.ts
 var o = (e, t, n) => {
 	let r = n - t;
 	return r > 0 ? (e - t) / r : 0;
@@ -182,8 +182,7 @@ var o = (e, t, n) => {
 	}
 };
 customElements.get("cinq-slider") || customElements.define("cinq-slider", g);
-//#endregion
-//#region src/slider-range.ts
+// src/slider-range.ts
 var _ = class extends h {
 	$max = null;
 	$min = null;
@@ -281,5 +280,4 @@ var _ = class extends h {
 	}
 };
 customElements.get("cinq-slider-range") || customElements.define("cinq-slider-range", _);
-//#endregion
 export { g as Slider, _ as SliderRange };

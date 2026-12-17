@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchEvent as t } from "@agencecinq/utils";
-//#region src/filter.ts
+// src/filter.ts
 function n(e, t) {
 	let n = t.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean), r = e.name.toLowerCase(), i = e.type.toLowerCase();
 	return !n.length || n.some((e) => e.startsWith(".") ? r.endsWith(e) : e.endsWith("/*") ? i.startsWith(e.slice(0, -1)) : i === e);
@@ -22,8 +22,7 @@ function r(e, { accept: t, maxSize: r, multiple: i }) {
 		rejected: o
 	};
 }
-//#endregion
-//#region src/dropzone.ts
+// src/dropzone.ts
 var i = class extends HTMLElement {
 	$label = null;
 	$input = null;
@@ -108,5 +107,4 @@ var i = class extends HTMLElement {
 	}
 };
 customElements.get("cinq-dropzone") || customElements.define("cinq-dropzone", i);
-//#endregion
 export { i as Dropzone, n as accepts, r as filter };

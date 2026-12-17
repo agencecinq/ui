@@ -1,5 +1,5 @@
 import { EVENTS as e, clamp as t, dispatchEvent as n, parseNumber as r, stepByKey as i, throttle as a } from "@agencecinq/utils";
-//#region src/spinbutton.ts
+// src/spinbutton.ts
 var o = {
 	step: 1,
 	delay: 100
@@ -115,5 +115,4 @@ var o = {
 	}
 };
 customElements.get("cinq-spinbutton") || customElements.define("cinq-spinbutton", c);
-//#endregion
 export { c as Spinbutton };

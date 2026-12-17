@@ -1,4 +1,4 @@
-//#region src/events.ts
+// src/events.ts
 var e = {
 	DRAWER_BEFORE_CLOSE: "drawer:before-close",
 	DRAWER_BEFORE_OPEN: "drawer:before-open",
@@ -200,18 +200,7 @@ var e = {
 		End: a
 	}, l = s ? t + s * n : c[e.key];
 	if (l !== void 0) return e.preventDefault(), m(l, i ?? -Infinity, a ?? Infinity);
-}, g = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), _ = [
-	"summary",
-	"a[href]",
-	"button:enabled",
-	"[tabindex]:not([tabindex^=\"-\"])",
-	"input:not([type=hidden]):enabled",
-	"select:enabled",
-	"textarea:enabled",
-	"object",
-	"iframe",
-	"[contenteditable]"
-].join(","), v = (e) => e ? Array.from(e.querySelectorAll(_)).filter((e) => g(e) && e.getAttribute("tabindex") !== "-1") : [], y = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", b = (e, t) => {
+}, g = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), _ = "summary,a[href],button:enabled,[tabindex]:not([tabindex^=\"-\"]),input:not([type=hidden]):enabled,select:enabled,textarea:enabled,object,iframe,[contenteditable]", v = (e) => e ? Array.from(e.querySelectorAll(_)).filter((e) => g(e) && e.getAttribute("tabindex") !== "-1") : [], y = (e, t = !1) => e == null ? t : e !== "false" && e !== "0", b = (e, t) => {
 	if (e == null || e === "") return t;
 	let n = Number(e);
 	return Number.isFinite(n) ? n : t;
@@ -230,5 +219,4 @@ var e = {
 		}, t);
 	};
 };
-//#endregion
 export { e as EVENTS, o as bindDialogDismiss, a as bindDrag, s as bindLightDismiss, u as bindRovingFocus, p as bindUntilFound, m as clamp, r as createRequest, S as debounce, n as dispatchBeforeEvent, t as dispatchEvent, c as focusByKey, v as getFocusableElements, y as parseBoolean, b as parseNumber, f as setExpanded, h as stepByKey, x as throttle };

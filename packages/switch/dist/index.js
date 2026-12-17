@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchEvent as t } from "@agencecinq/utils";
-//#region src/switch.ts
+// src/switch.ts
 var n = class extends HTMLElement {
 	static formAssociated = !0;
 	static observedAttributes = ["aria-checked", "value"];
@@ -65,5 +65,4 @@ var n = class extends HTMLElement {
 	}
 };
 customElements.get("cinq-switch") || customElements.define("cinq-switch", n);
-//#endregion
 export { n as Switch };

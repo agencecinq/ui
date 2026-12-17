@@ -1,5 +1,5 @@
 import { EVENTS as e, dispatchBeforeEvent as t, dispatchEvent as n, parseBoolean as r, parseNumber as i } from "@agencecinq/utils";
-//#region src/utils.ts
+// src/utils.ts
 function a(e) {
 	return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, "0")}-${String(e.getDate()).padStart(2, "0")}`;
 }
@@ -29,8 +29,7 @@ function f(e, t = "short") {
 	let n = d(e, { weekday: t });
 	return Array.from({ length: 7 }, (e, t) => n.format(new Date(2020, 0, 5 + t)));
 }
-//#endregion
-//#region src/keyboard.ts
+// src/keyboard.ts
 var p = class {
 	host;
 	constructor(e) {
@@ -367,5 +366,4 @@ var p = class {
 	}
 };
 customElements.get("cinq-calendar") || customElements.define("cinq-calendar", v);
-//#endregion
 export { v as Calendar, o as dateFromDay, a as dayFromDate, u as getFirstDay };

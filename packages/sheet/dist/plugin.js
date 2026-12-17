@@ -1,7 +1,7 @@
 import { access as e, cp as t, mkdir as n } from "node:fs/promises";
 import { dirname as r, resolve as i } from "node:path";
 import { fileURLToPath as a } from "node:url";
-//#region src/plugin.ts
+// src/plugin.ts
 var o = a(import.meta.url), s = r(o);
 async function c(t) {
 	try {
@@ -29,5 +29,4 @@ function l() {
 		}
 	};
 }
-//#endregion
 export { l as cinqSheetPlugin };
