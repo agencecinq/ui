@@ -47,9 +47,8 @@ explicitly on `input type="text"`.
   <input
     type="number"
     aria-label="Spell level"
-    aria-valuemin="0"
-    aria-valuemax="10"
-    aria-valuenow="1"
+    min="0"
+    max="10"
     value="1"
   />
 
@@ -67,12 +66,32 @@ initialization is needed.
 | Attribute / element | Required | Role |
 | ------------------- | -------- | ---- |
 | `<cinq-spinbutton>` | **Yes** | Wrapper component, controls the inner input. Carries no ARIA state. |
-| `<input>` | **Yes** | The focusable element. One input per host. Hosts `role="spinbutton"` and ARIA value state. |
+| `<input>` | **Yes** | The focusable element. One input per host. Holds the bounds, the step and the value. |
 | `button[name="increase"]` | Optional | Click to increase by step. Auto-disabled at the max. |
 | `button[name="decrease"]` | Optional | Click to decrease by step. Auto-disabled at the min. |
 | `[aria-live]` | Optional | Live region for value announcements when using `formatValue`. One per host. Style/hide in your CSS. |
 
-The component writes `aria-valuenow` and `value` on the input. Set `aria-valuetext`
+## Bounds, step and value
+
+The markup is the only state: the component reads the bounds, the step and the
+value from it on each interaction, and keeps no copy of them. It only remembers
+the last committed value, to restore it when the input is emptied.
+
+| | `input type="number"` | `input type="text"` + `role="spinbutton"` |
+| - | --------------------- | ----------------------------------------- |
+| Minimum | `min` | `aria-valuemin` |
+| Maximum | `max` | `aria-valuemax` |
+| Step | `step` | `data-step` on the host |
+| Value | `value` | `value`, and `aria-valuenow` the component writes |
+
+A number input exposes `min`, `max` and its value to assistive technologies
+itself, and its native stepper arrows stop at the bounds. Do not add
+`aria-valuemin`, `aria-valuemax` or `aria-valuenow` to it: the native arrows
+would not see them and would go past the bounds. A text input has no native
+bounds, so the ARIA attributes hold them.
+
+The component sets the value of the input, not its `value` attribute: the
+attribute keeps the initial value, which a form reset restores. Set `aria-valuetext`
 in the markup yourself, or assign a `formatValue` property to keep it in sync
 (and optionally mirror into an `[aria-live]` child). Without `formatValue`, the
 component does not touch `aria-valuetext`.
@@ -90,7 +109,8 @@ all ARIA state lives on the focusable `<input>`. The host carries no ARIA state.
 | `aria-labelledby` | Accessible name from a separate element via `id` reference. |
 | Input only | Host contains only an `<input>`. No `button[name="increase"]` or `button[name="decrease"]`. Keyboard and programmatic API still work. |
 | `[aria-live]` | Optional child inside the host. Receives `textContent` when `formatValue` is set. |
-| `aria-valuemin` / `aria-valuemax` | Each optional. Omit either bound for an open range on that side. |
+| `min` / `max` | Each optional (`aria-valuemin` / `aria-valuemax` on a text input). Omit either bound for an open range on that side. |
+| Vertical layout | CSS only. Write `button[name="increase"]` before `button[name="decrease"]` when it shows above it. |
 
 ### `input type="text"`
 
@@ -120,9 +140,8 @@ all ARIA state lives on the focusable `<input>`. The host carries no ARIA state.
   <input
     type="number"
     aria-labelledby="rations-label"
-    aria-valuemin="1"
-    aria-valuemax="30"
-    aria-valuenow="7"
+    min="1"
+    max="30"
     value="7"
   />
 
@@ -139,12 +158,81 @@ all ARIA state lives on the focusable `<input>`. The host carries no ARIA state.
   <input
     type="number"
     aria-label="Initiative modifier"
-    aria-valuemin="-10"
-    aria-valuemax="10"
-    aria-valuenow="0"
+    min="-10"
+    max="10"
     value="0"
   />
 </cinq-spinbutton>
+```
+
+### Vertical layout
+
+A vertical spinbutton is a matter of CSS. The keyboard already runs on Arrow Up
+and Arrow Down, and `aria-orientation` does not apply to the `spinbutton` role,
+so the markup needs no attribute.
+
+Write the buttons in the order they show. A screen reader swiping through the
+spinbutton reads the DOM order, so an increase button shown above the input
+comes first in the markup. Do not reorder them with `flex-direction: column-reverse`
+or `order`.
+
+Stacked, the buttons above and below the input:
+
+```html
+<cinq-spinbutton class="spinbutton-stacked">
+  <button name="increase" type="button" aria-label="Increase" tabindex="-1">+</button>
+
+  <input
+    type="number"
+    aria-label="Hit dice"
+    min="1"
+    max="9"
+    value="4"
+  />
+
+  <button name="decrease" type="button" aria-label="Decrease" tabindex="-1">−</button>
+</cinq-spinbutton>
+```
+
+```css
+.spinbutton-stacked {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+```
+
+Stepper, the buttons stacked on the right of the input. `type="text"` keeps the
+native number spinners out:
+
+```html
+<cinq-spinbutton class="spinbutton-stepper">
+  <input
+    type="text"
+    role="spinbutton"
+    inputmode="numeric"
+    aria-label="Arrows in the quiver"
+    aria-valuemin="0"
+    aria-valuemax="24"
+    aria-valuenow="12"
+    value="12"
+  />
+
+  <button name="increase" type="button" aria-label="Increase" tabindex="-1">▴</button>
+  <button name="decrease" type="button" aria-label="Decrease" tabindex="-1">▾</button>
+</cinq-spinbutton>
+```
+
+```css
+.spinbutton-stepper {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: 1fr 1fr;
+}
+
+.spinbutton-stepper input {
+  grid-row: span 2;
+}
 ```
 
 ### `formatValue` and plural rules
@@ -165,9 +253,8 @@ with a screen-reader-only class).
   <input
     type="number"
     aria-label="Spell level"
-    aria-valuemin="0"
-    aria-valuemax="9"
-    aria-valuenow="1"
+    min="0"
+    max="9"
     value="1"
   />
 
@@ -211,7 +298,7 @@ const pluralRules = new Intl.PluralRules("pl");
 ```
 
 When `formatValue` is set, assistive technologies may announce its return value
-**instead of** the raw number in `aria-valuenow`. Phrase the string as a complete,
+**instead of** the raw number. Phrase the string as a complete,
 grammatically correct label (e.g. `"5 levels"`, not `"levels"` alone).
 
 The component finds the live region with `querySelector("[aria-live]")` and sets
@@ -247,11 +334,35 @@ the browser's standard text-editing behavior is preserved on the input.
 | Arrow Down | Decrease value by step. |
 | Page Up | Increase value by step × 5 (optional per APG). |
 | Page Down | Decrease value by step × 5 (optional per APG). |
-| Home | Jump to `aria-valuemin` (when defined). |
-| End | Jump to `aria-valuemax` (when defined). |
+| Home | Jump to the minimum (when defined). |
+| End | Jump to the maximum (when defined). |
 
 Left and Right Arrow move the caret in the input, and so do Home and End
 without a bound. Keys pressed with Alt, Ctrl or Meta are left to the browser.
+
+## Typing and validity
+
+Typed values commit on `change` (blur / Enter), not on every keystroke.
+
+- **While the user types**, a number input reports a value out of the bounds as
+  invalid itself: it matches `:invalid`, and the browser exposes the invalid
+  state to assistive technologies. A text input has no native validation, so
+  the component sets `aria-invalid="true"` while the text is not a number or is
+  out of the bounds.
+- **On commit**, the value is clamped to the nearest bound, so it is valid
+  again, and the component removes the `aria-invalid` it set. An emptied input
+  gets the last committed value back.
+
+Style the invalid state with `:invalid` on a number input and
+`[aria-invalid="true"]` on a text input. `:user-invalid` does not fit: browsers
+may apply it only once the value commits, and the committed value is valid.
+
+## Forms
+
+The component sets the value of the input, never its `value` attribute. On a
+form reset, the input gets its initial value back, and the component updates
+the buttons, `aria-valuenow` and `aria-valuetext` to match, then dispatches
+`spinbutton:change`.
 
 ## API
 
@@ -261,7 +372,7 @@ Configured via data attributes on the host:
 
 | Attribute | Type | Default | Description |
 | --------- | ---- | ------- | ----------- |
-| `data-step` | number | `1` | Increment used by buttons and arrow keys. |
+| `data-step` | number | `1` | Text input only. Increment used by buttons and arrow keys. A number input reads its native `step`. |
 | `data-delay` | number | `100` | Minimum interval (ms) between `spinbutton:change` dispatches during rapid value changes. DOM updates are not throttled. |
 
 ### Methods

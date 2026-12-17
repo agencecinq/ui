@@ -5,7 +5,7 @@ import RegisterComponents from './RegisterComponents.astro';
 <RegisterComponents />
 
 <style is:global>
-  .docs-spinbutton-typing input[aria-invalid='true'] {
+  .docs-spinbutton-typing input:invalid {
     outline: 2px solid #dc2626;
     outline-offset: 1px;
     border-radius: 0.25rem;
@@ -94,9 +94,8 @@ import RegisterComponents from './RegisterComponents.astro';
             type="number"
             value="1"
             aria-label="Spell level"
-            aria-valuemin="1"
-            aria-valuemax="9"
-            aria-valuenow="1"
+            min="1"
+            max="9"
             class="w-14 bg-transparent text-center font-mono text-base focus:outline-none"
           />
 
@@ -151,9 +150,8 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="7"
                 aria-labelledby="docs-spinbutton-labelledby-label"
-                aria-valuemin="1"
-                aria-valuemax="30"
-                aria-valuenow="7"
+                min="1"
+                max="30"
                 class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -220,14 +218,111 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="0"
                 aria-label="Initiative modifier"
-                aria-valuemin="-10"
-                aria-valuemax="10"
-                aria-valuenow="0"
+                min="-10"
+                max="10"
                 class="w-full bg-transparent py-1 text-center font-mono text-base focus:outline-none"
               />
             </cinq-spinbutton>
             <p class="text-xs text-muted">
               Buttons are optional. Arrow keys still adjust by step.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rounded-2xl bg-elevated p-6 shadow border border-default">
+      <div class="flex flex-col gap-4">
+        <div>
+          <h3 class="text-lg font-semibold text-primary">Vertical layouts</h3>
+          <p class="text-sm text-muted">
+            The layout is CSS only. The keyboard already runs on Arrow Up and Arrow Down, and{' '}
+            <code>aria-orientation</code> does not apply to a spinbutton. Write the buttons in the
+            order they show, increase above decrease, so a screen reader swiping through them
+            reads them top to bottom.
+          </p>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2">
+          <div class="flex flex-col gap-2">
+            <span id="docs-spinbutton-stacked-label" class="text-sm font-medium text-primary">
+              Hit dice
+            </span>
+            <cinq-spinbutton
+              class="inline-flex w-fit flex-col items-center gap-1 rounded-lg border border-default bg-surface p-1 text-primary focus-within:ring-2 focus-within:ring-focus-ring"
+            >
+              <button
+                type="button"
+                name="increase"
+                tabindex="-1"
+                aria-label="One hit die more"
+                class="grid h-8 w-8 place-items-center rounded-md bg-elevated shadow-sm hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 border border-default"
+              >
+                +
+              </button>
+              <input
+                type="number"
+                value="4"
+                aria-labelledby="docs-spinbutton-stacked-label"
+                min="1"
+                max="9"
+                class="w-14 bg-transparent text-center font-mono text-base focus:outline-none"
+              />
+              <button
+                type="button"
+                name="decrease"
+                tabindex="-1"
+                aria-label="One hit die less"
+                class="grid h-8 w-8 place-items-center rounded-md bg-elevated shadow-sm hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 border border-default"
+              >
+                −
+              </button>
+            </cinq-spinbutton>
+            <p class="text-xs text-muted">
+              Stacked: increase, input, decrease, in a flex column.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span id="docs-spinbutton-stepper-label" class="text-sm font-medium text-primary">
+              Arrows in the quiver
+            </span>
+            <cinq-spinbutton
+              class="grid w-fit grid-cols-[auto_auto] grid-rows-2 gap-x-1 rounded-lg border border-default bg-surface p-1 text-primary focus-within:ring-2 focus-within:ring-focus-ring"
+            >
+              <input
+                type="text"
+                role="spinbutton"
+                inputmode="numeric"
+                value="12"
+                aria-labelledby="docs-spinbutton-stepper-label"
+                aria-valuemin="0"
+                aria-valuemax="24"
+                aria-valuenow="12"
+                class="row-span-2 w-14 bg-transparent text-center font-mono text-base focus:outline-none"
+              />
+              <button
+                type="button"
+                name="increase"
+                tabindex="-1"
+                aria-label="One arrow more"
+                class="grid h-5 w-6 place-items-center rounded-t-md bg-elevated text-sm hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 border border-default"
+              >
+                ▴
+              </button>
+              <button
+                type="button"
+                name="decrease"
+                tabindex="-1"
+                aria-label="One arrow less"
+                class="grid h-5 w-6 place-items-center rounded-b-md bg-elevated text-sm hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40 border border-default"
+              >
+                ▾
+              </button>
+            </cinq-spinbutton>
+            <p class="text-xs text-muted">
+              Stepper: the input spans two grid rows, the buttons stack on its right.{' '}
+              <code>type="text"</code> keeps the native number spinners out.
             </p>
           </div>
         </div>
@@ -275,9 +370,8 @@ import RegisterComponents from './RegisterComponents.astro';
             type="number"
             value="1"
             aria-label="Spell level"
-            aria-valuemin="0"
-            aria-valuemax="9"
-            aria-valuenow="1"
+            min="0"
+            max="9"
             class="w-14 bg-transparent text-center font-mono text-base focus:outline-none"
           />
 
@@ -308,15 +402,14 @@ import RegisterComponents from './RegisterComponents.astro';
         <div>
           <h3 class="text-lg font-semibold text-primary">Treasury</h3>
           <p class="text-sm text-muted">
-            Party gold counted in increments of 10 gp. Set <code>data-step</code> on the
-            host. Buttons, arrow keys, and <kbd>Page Up</kbd>/<kbd>Page Down</kbd> (×5) all respect
+            Party gold counted in increments of 10 gp. Set <code>step</code> on the
+            input. Buttons, arrow keys, and <kbd>Page Up</kbd>/<kbd>Page Down</kbd> (×5) all respect
             the same increment.
           </p>
         </div>
 
         <cinq-spinbutton
           id="docs-spinbutton-step"
-          data-step="10"
           class="inline-flex w-fit items-center gap-2 rounded-lg border border-default bg-surface p-1 text-primary focus-within:ring-2 focus-within:ring-focus-ring"
         >
           <button
@@ -330,11 +423,11 @@ import RegisterComponents from './RegisterComponents.astro';
           </button>
           <input
             type="number"
+            step="10"
             value="100"
             aria-label="Gold pieces"
-            aria-valuemin="0"
-            aria-valuemax="1000"
-            aria-valuenow="100"
+            min="0"
+            max="1000"
             class="w-20 bg-transparent text-center font-mono text-base focus:outline-none"
           />
           <button
@@ -359,7 +452,7 @@ import RegisterComponents from './RegisterComponents.astro';
         <div>
           <h3 class="text-lg font-semibold text-primary">Bounds on the trail</h3>
           <p class="text-sm text-muted">
-            <code>aria-valuemin</code> and <code>aria-valuemax</code> are each optional. XP can
+            <code>min</code> and <code>max</code> are each optional. XP can
             climb without a ceiling, arrows cannot go below zero, and prepared 1st-level slots cannot
             exceed the mage&apos;s daily allowance.
           </p>
@@ -386,7 +479,6 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="1250"
                 aria-labelledby="bounds-none-label"
-                aria-valuenow="1250"
                 class="w-16 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -423,8 +515,7 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="0"
                 aria-labelledby="bounds-min-label"
-                aria-valuemin="0"
-                aria-valuenow="0"
+                min="0"
                 class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -460,8 +551,7 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="4"
                 aria-labelledby="bounds-max-label"
-                aria-valuemax="4"
-                aria-valuenow="4"
+                max="4"
                 class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -488,7 +578,9 @@ import RegisterComponents from './RegisterComponents.astro';
           <p class="text-sm text-muted">
             Recruiting for the delve: type freely in the input. Intermediate keystrokes do not
             dispatch events. The value commits on <kbd>Enter</kbd> or blur (<code>change</code>).
-            Out-of-range entries set <code>aria-invalid="true"</code> briefly, then clamp to min/max.
+            While you type a value out of the bounds, the number input matches{' '}
+            <code>:invalid</code> and the browser reports it invalid. On commit, it clamps to min/max
+            and is valid again.
           </p>
         </div>
 
@@ -509,9 +601,8 @@ import RegisterComponents from './RegisterComponents.astro';
             type="number"
             value="5"
             aria-label="Party size"
-            aria-valuemin="1"
-            aria-valuemax="10"
-            aria-valuenow="5"
+            min="1"
+            max="10"
             class="w-14 bg-transparent text-center font-mono text-base focus:outline-none"
           />
           <button
@@ -531,7 +622,7 @@ import RegisterComponents from './RegisterComponents.astro';
           Committed value:{' '}
           <span id="docs-spinbutton-typing-status" class="font-mono font-medium text-primary">5</span>
           {', '}
-          <code>aria-invalid</code>:{' '}
+          <code>:invalid</code>:{' '}
           <span id="docs-spinbutton-typing-invalid" class="font-mono font-medium text-primary">false</span>
         </p>
       </div>
@@ -566,9 +657,8 @@ import RegisterComponents from './RegisterComponents.astro';
             type="number"
             value="1"
             aria-label="Combat round"
-            aria-valuemin="1"
-            aria-valuemax="999"
-            aria-valuenow="1"
+            min="1"
+            max="999"
             class="w-16 bg-transparent text-center font-mono text-base focus:outline-none"
           />
           <button
@@ -623,7 +713,6 @@ import RegisterComponents from './RegisterComponents.astro';
         <div class="grid gap-6 md:grid-cols-[auto_1fr] md:items-center">
           <cinq-spinbutton
             id="docs-spinbutton-controls"
-            data-step="5"
             class="inline-flex w-fit items-center gap-2 rounded-lg border border-default bg-surface p-1 text-primary focus-within:ring-2 focus-within:ring-focus-ring"
           >
             <button
@@ -637,11 +726,11 @@ import RegisterComponents from './RegisterComponents.astro';
             </button>
             <input
               type="number"
+              step="5"
               value="20"
               aria-label="Hit points"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="20"
+              min="0"
+              max="100"
               class="w-16 bg-transparent text-center font-mono text-base focus:outline-none"
             />
             <button
@@ -706,7 +795,6 @@ import RegisterComponents from './RegisterComponents.astro';
 
         <cinq-spinbutton
           id="docs-spinbutton-programmatic"
-          data-step="1"
           class="inline-flex w-fit items-center gap-2 rounded-lg border border-default bg-surface p-1 text-primary focus-within:ring-2 focus-within:ring-focus-ring"
         >
           <button
@@ -720,11 +808,11 @@ import RegisterComponents from './RegisterComponents.astro';
           </button>
           <input
             type="number"
+            step="1"
             value="5"
             aria-label="Torches lit"
-            aria-valuemin="0"
-            aria-valuemax="20"
-            aria-valuenow="5"
+            min="0"
+            max="20"
             class="w-14 bg-transparent text-center font-mono text-base focus:outline-none"
           />
           <button
@@ -823,9 +911,8 @@ import RegisterComponents from './RegisterComponents.astro';
               type="number"
               value="1"
               aria-labelledby="docs-spinbutton-quantity-label"
-              aria-valuemin="1"
-              aria-valuemax="12"
-              aria-valuenow="1"
+              min="1"
+              max="12"
               class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
             />
             <button
@@ -893,9 +980,8 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="1"
                 aria-labelledby="docs-spinbutton-duration-hours-label"
-                aria-valuemin="0"
-                aria-valuemax="23"
-                aria-valuenow="1"
+                min="0"
+                max="23"
                 class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -933,9 +1019,8 @@ import RegisterComponents from './RegisterComponents.astro';
                 type="number"
                 value="30"
                 aria-labelledby="docs-spinbutton-duration-minutes-label"
-                aria-valuemin="0"
-                aria-valuemax="59"
-                aria-valuenow="30"
+                min="0"
+                max="59"
                 class="w-12 bg-transparent text-center font-mono text-base focus:outline-none"
               />
               <button
@@ -1232,9 +1317,8 @@ import RegisterComponents from './RegisterComponents.astro';
                       type="number"
                       value="10"
                       aria-labelledby={`${key}-label`}
-                      aria-valuemin="3"
-                      aria-valuemax="18"
-                      aria-valuenow="10"
+                      min="3"
+                      max="18"
                       class="w-12 bg-transparent text-center font-mono text-lg font-semibold focus:outline-none"
                     />
                     <button
@@ -1382,16 +1466,17 @@ import RegisterComponents from './RegisterComponents.astro';
     const input = host?.$input;
 
     if (host && valueStatus && invalidStatus && input) {
+      const syncValidity = () => {
+        invalidStatus.textContent = input.matches(':invalid').toString();
+      };
       const sync = () => {
         valueStatus.textContent = input.value;
-        invalidStatus.textContent = input.hasAttribute('aria-invalid') ? 'true' : 'false';
+        syncValidity();
       };
 
       host.addEventListener(EVENTS.SPINBUTTON_CHANGE, sync);
       input.addEventListener('change', sync);
-      input.addEventListener('input', () => {
-        invalidStatus.textContent = input.hasAttribute('aria-invalid') ? 'true' : 'false';
-      });
+      input.addEventListener('input', syncValidity);
     }
   }
 
