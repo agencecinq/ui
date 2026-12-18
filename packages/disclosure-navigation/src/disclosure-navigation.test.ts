@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { server, userEvent } from "vitest/browser";
 import type { DisclosureNavigation } from "./index.js";
 import "./index.js";
@@ -35,9 +35,16 @@ const markup = `
   <button id="outside" type="button">Outside</button>
 `;
 
+// A short delay keeps the tests fast
 const hoverMarkup = markup.replace(
   '<cinq-disclosure-navigation id="host">',
-  '<cinq-disclosure-navigation id="host" data-hover>',
+  '<cinq-disclosure-navigation id="host" data-hover data-hover-delay="50">',
+);
+
+// A top-level link before the button, as in the APG example with top-level links
+const linkMarkup = hoverMarkup.replace(
+  '<button id="about"',
+  '<a id="about-link" href="#about">About</a> <button id="about"',
 );
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -527,7 +534,67 @@ describe("hover", () => {
     expectExpanded("about", "about-menu", true);
 
     await userEvent.hover($("outside"));
+    await vi.waitFor(() => expectExpanded("about", "about-menu", false));
+  });
+
+  it("keeps the submenu open for the hover delay once the mouse leaves", async () => {
+    mount(hoverMarkup.replace('data-hover-delay="50"', 'data-hover-delay="200"'));
+
+    await userEvent.hover($("about"));
+    await userEvent.hover($("outside"));
+    expectExpanded("about", "about-menu", true);
+
+    await vi.waitFor(() => expectExpanded("about", "about-menu", false));
+  });
+
+  it("keeps the submenu open when the mouse comes back before the delay runs out", async () => {
+    mount(hoverMarkup.replace('data-hover-delay="50"', 'data-hover-delay="200"'));
+
+    await userEvent.hover($("about"));
+    await userEvent.hover($("outside"));
+    await userEvent.hover($("about"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expectExpanded("about", "about-menu", true);
+  });
+
+  it("opens a submenu when the mouse enters the link of its item", async () => {
+    mount(linkMarkup);
+
+    await userEvent.hover($("about-link"));
+
+    expectExpanded("about", "about-menu", true);
+  });
+
+  it("keeps the submenu open while the mouse moves between the link and the button", async () => {
+    mount(linkMarkup);
+
+    await userEvent.hover($("about-link"));
+    await userEvent.hover($("about"));
+    await userEvent.hover($("about-link"));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expectExpanded("about", "about-menu", true);
+  });
+
+  it("does not reopen after Escape while the mouse moves within the item", async () => {
+    mount(linkMarkup);
+
+    await userEvent.hover($("about-link"));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.hover($("about"));
+
     expectExpanded("about", "about-menu", false);
+  });
+
+  it("closes the submenu at once when the mouse enters another item", async () => {
+    mount(linkMarkup.replace('data-hover-delay="50"', 'data-hover-delay="1000"'));
+
+    await userEvent.hover($("about-link"));
+    await userEvent.hover($("services"));
+
+    expectExpanded("about", "about-menu", false);
+    expectExpanded("services", "1-services", true);
   });
 
   it("does not open on hover without data-hover", async () => {
@@ -587,7 +654,7 @@ describe("hover", () => {
     expectExpanded("team", "team-menu", true);
 
     await userEvent.hover($("history"));
-    expectExpanded("team", "team-menu", false);
+    await vi.waitFor(() => expectExpanded("team", "team-menu", false));
     expectExpanded("about", "about-menu", true);
   });
 
