@@ -10,6 +10,8 @@ import { dispatchBeforetoggle, queueToggle } from "./utils.js";
 const BUTTONS = "button[aria-expanded][aria-controls]";
 const TOP_LEVEL_ITEMS = `a[href], ${BUTTONS}`;
 const MENU_ITEMS = 'a[href], button:enabled, [tabindex]:not([tabindex^="-"])';
+/** Milliseconds a submenu opened on hover stays open once the mouse leaves it. */
+const HOVER_DELAY = 300;
 
 const isExpanded = ($button: HTMLButtonElement): boolean =>
   $button.ariaExpanded === "true";
@@ -20,10 +22,6 @@ const controlledElements = ($button: HTMLButtonElement): HTMLElement[] =>
 /** Whether `$node` is inside one of the submenus of `$button`. */
 const controls = ($button: HTMLButtonElement, $node: Node): boolean =>
   controlledElements($button).some(($element) => $element.contains($node));
-
-/** Whether `$node` is in the area a pointer hovers: `$button` and its submenus. */
-const holds = ($button: HTMLButtonElement, $node: Node | null): boolean =>
-  $node !== null && ($button.contains($node) || controls($button, $node));
 
 /** Fires `beforetoggle` at each submenu of `$button`, `false` if the opening is canceled. */
 const beforetoggle = ($button: HTMLButtonElement, newState: State): boolean =>
@@ -46,6 +44,8 @@ export class DisclosureNavigation extends HTMLElement {
   #controller: AbortController | null = null;
   /** Opened by the mouse, while it stays open: the next click on it keeps it open. */
   #hovered: HTMLButtonElement | null = null;
+  /** The submenus the mouse left, closing once the hover delay runs out. */
+  #closings = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
 
   connectedCallback(): void {
     this.init();
@@ -80,6 +80,8 @@ export class DisclosureNavigation extends HTMLElement {
   destroy(): void {
     this.#controller?.abort();
     this.#hovered = null;
+    this.#closings.forEach(clearTimeout);
+    this.#closings.clear();
   }
 
   /**
@@ -156,6 +158,39 @@ export class DisclosureNavigation extends HTMLElement {
     return this.#items(controlledElements($button), MENU_ITEMS, collapsed);
   }
 
+  /** The list item holding `$button` in the host, else `$button` itself. */
+  #item($button: HTMLButtonElement): Element {
+    const $item = $button.closest("li");
+
+    return $item && this.contains($item) ? $item : $button;
+  }
+
+  /** Whether `$node` is in the area a mouse hovers: the item of `$button` and its submenus. */
+  #holds($button: HTMLButtonElement, $node: Node | null): boolean {
+    return (
+      $node !== null &&
+      (this.#item($button).contains($node) || controls($button, $node))
+    );
+  }
+
+  /** Closes the submenu of `$button` once the hover delay runs out. */
+  #closeLater($button: HTMLButtonElement): void {
+    if (this.#closings.has($button)) {
+      return;
+    }
+
+    const delay = Number(this.dataset.hoverDelay ?? HOVER_DELAY);
+    const timeout = setTimeout(() => this.close($button), delay);
+
+    this.#closings.set($button, timeout);
+  }
+
+  /** Cancels the pending closing of the submenu of `$button`. */
+  #keepOpen($button: HTMLButtonElement): void {
+    clearTimeout(this.#closings.get($button));
+    this.#closings.delete($button);
+  }
+
   /** Closes the submenus of `buttons`, innermost first, as nested popovers do. */
   #collapse(buttons: HTMLButtonElement[]): void {
     buttons.toReversed().forEach(($button) => {
@@ -167,6 +202,10 @@ export class DisclosureNavigation extends HTMLElement {
   /** Updates `aria-expanded` and `hidden`, and queues `toggle` at each submenu. */
   #expand($button: HTMLButtonElement, expanded: boolean): void {
     const newState = expanded ? "open" : "closed";
+
+    if (!expanded) {
+      this.#keepOpen($button);
+    }
 
     if (!expanded && $button === this.#hovered) {
       this.#hovered = null;
@@ -204,19 +243,25 @@ export class DisclosureNavigation extends HTMLElement {
   };
 
   #handlePointerover = (event: PointerEvent): void => {
-    const $button = (event.target as Element).closest<HTMLButtonElement>(
-      BUTTONS,
-    );
+    if (!this.#opensOnHover(event)) {
+      return;
+    }
+
+    const $target = event.target as Node;
     const $from = event.relatedTarget as Node | null;
 
-    // Entering the button, not moving within it or back from its submenu
-    if (
-      !this.#opensOnHover(event) ||
-      !$button ||
-      !this.contains($button) ||
-      isExpanded($button) ||
-      holds($button, $from)
-    ) {
+    // Back before the delay runs out: the submenu stays open
+    this.#expandedButtons
+      .filter(($expanded) => this.#holds($expanded, $target))
+      .forEach(($expanded) => this.#keepOpen($expanded));
+
+    // The innermost item under the mouse, nested ones following their parent
+    const $button = this.#buttons.findLast(($other) =>
+      this.#holds($other, $target),
+    );
+
+    // Entering the item, not moving within it or back from its submenu
+    if (!$button || isExpanded($button) || this.#holds($button, $from)) {
       return;
     }
 
@@ -236,8 +281,10 @@ export class DisclosureNavigation extends HTMLElement {
     const $to = event.relatedTarget as Node | null;
 
     this.#expandedButtons
-      .filter(($button) => holds($button, $from) && !holds($button, $to))
-      .forEach(($button) => this.close($button));
+      .filter(
+        ($button) => this.#holds($button, $from) && !this.#holds($button, $to),
+      )
+      .forEach(($button) => this.#closeLater($button));
   };
 
   /**

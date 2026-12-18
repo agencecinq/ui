@@ -76,9 +76,10 @@ To render a submenu open, write `aria-expanded="true"` on its button and leave o
 | Attribute                | On   | Effect                                                                    |
 | ------------------------ | ---- | ------------------------------------------------------------------------- |
 | `data-hover`             | Host | A mouse opens the submenus on hover. See [Opening on hover](#opening-on-hover). |
+| `data-hover-delay`       | Host | Milliseconds a submenu opened on hover stays open once the mouse leaves. `300` by default. |
 | `data-arrow-keys="false"` | Host | Leaves the arrow, Home and End keys to the browser.                       |
 
-Both are read on each interaction: setting or removing them needs no call.
+All are read on each interaction: setting or removing them needs no call.
 
 ### Styling
 
@@ -109,14 +110,40 @@ does, whatever the layout: the items of an open nested submenu follow its button
 on a nested button opens its submenu, ArrowDown moves into it, and Escape closes it and
 focuses its button.
 
+### Top-level links
+
+A top-level item can be a link to its section page and still have a submenu: a button
+follows the link and opens it, as in the
+[APG example with top-level links](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation-hybrid/).
+Name the button after its link, as its icon gives no name.
+
+```html
+<li>
+  <a href="/about">About</a>
+  <button type="button" aria-expanded="false" aria-controls="about-menu" aria-label="About submenu">▾</button>
+  <ul id="about-menu" hidden>…</ul>
+</li>
+```
+
+On a child page of the section, mark the link with `aria-current="true"`:
+`aria-current="page"` stays for the page itself.
+
 ### Opening on hover
 
-With `data-hover`, a mouse opens a submenu when it enters its button, and closes it when
-it leaves the button and the submenu. Touch and pen keep the click.
+With `data-hover`, a mouse opens a submenu when it enters the list item of its button,
+the top-level link included, and closes it a moment after it leaves the item and the
+submenu. Touch and pen keep the click. A button outside a list item opens on its own
+hover.
 
 ```html
 <cinq-disclosure-navigation data-hover>…</cinq-disclosure-navigation>
 ```
+
+- **A delay before closing.** The submenu stays open 300 ms after the mouse leaves, so
+  an imprecise pointer can come back to it, as the
+  [WAI fly-out menus tutorial](https://www.w3.org/WAI/tutorials/menus/flyout/#mouse-users)
+  advises. Set another delay in milliseconds with `data-hover-delay`. Entering another
+  item still closes it at once.
 
 - **The click still works.** The first click after the mouse opened a submenu keeps it
   open, as the user meant to open it. The next click closes it.
@@ -201,7 +228,7 @@ $navigation.addEventListener("click", (event) => {
 ### Closing from outside
 
 The open submenus close on a click outside the navigation, when the focus moves to an
-element outside it, on Escape, and with `data-hover` when the mouse leaves it. A press
+element outside it, on Escape, and with `data-hover` a moment after the mouse leaves it. A press
 that starts in the navigation and ends outside, as when selecting text, keeps them
 open, and so does the focus leaving the window.
 
